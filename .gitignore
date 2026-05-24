@@ -1,0 +1,8 @@
+.env
+/routes
+database.db
+gifts.json
+.server.js
+index.js
+/node_modules
+/public/js
