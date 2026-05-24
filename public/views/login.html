@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYPER — Вход</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .promo-features {
+            position: absolute; bottom: 40px; left: 40px; right: 40px; z-index: 10;
+            background: rgba(11, 14, 20, 0.85); padding: 30px; border-radius: 16px;
+            border: 1px solid rgba(0, 173, 181, 0.2); backdrop-filter: blur(10px);
+        }
+        .promo-features h1 { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 15px; }
+        .promo-features h1 span { color: #00adb5; }
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .feature-item { display: flex; align-items: center; gap: 10px; color: #cbd0dc; font-size: 15px; }
+        .feature-item span { color: #00adb5; font-weight: bold; }
+        
+        /* Анимация переключения на 2FA */
+        .auth-field-block { transition: opacity 0.3s ease, display 0.3s ease; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="left-side">
+            <div class="promo-features">
+                <h1>Платформа <span>HYPER</span></h1>
+                <ul class="feature-list">
+                    <li class="feature-item"><span>✦</span> Сквозное шифрование звонков и сообщений</li>
+                    <li class="feature-item"><span>✦</span> Единая защищенная база данных SQLite</li>
+                    <li class="feature-item"><span>✦</span> Создание персональных каналов и быстрое общение</li>
+                    <li class="feature-item"><span>✦</span> Уникальная экосистема квестов и наград Orbs</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="right-side">
+            <div class="auth-box">
+                <h2 id="loginFormHeader">Войти в HYPER</h2>
+                <p id="loginFormSub">Нет аккаунта? <a href="/register">Создать профиль</a></p>
+                
+                <form id="loginForm">
+                    <!-- БЛОК СТАНДАРТНОГО ВХОДА -->
+                    <div id="standardAuthFields" class="auth-field-block">
+                        <div class="input-group">
+                            <label>Email почта</label>
+                            <input type="email" id="email" required placeholder="name@example.com">
+                        </div>
+                        <div class="input-group">
+                            <label>Пароль</label>
+                            <input type="password" id="password" required placeholder="••••••••">
+                        </div>
+                    </div>
+
+                    <!-- СКРЫТЫЙ БЛОК ДЛЯ ВВОДА КОДА GOOGLE 2FA -->
+                    <div id="google2faFieldBlock" class="auth-field-block" style="display:none;">
+                        <div class="input-group">
+                            <label style="color:#00adb5; font-weight:bold;">Код двухфакторной аутентификации</label>
+                            <input type="text" id="code2fa" placeholder="000000" maxlength="6" style="text-align:center; font-size:24px; letter-spacing:6px; background-color:#1c2230; border-color:#00adb5;">
+                            <p style="font-size:12px; color:#8a90a0; margin-top:8px; text-align:center;">Откройте Google Authenticator на телефоне и введите код.</p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-round" id="submitBtn">
+                        <span class="btn-text">Продолжить</span>
+                        <div class="dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-error" id="errorToast">
+        <p>Не удалось соединиться с сервером!</p>
+        <p style="font-size: 14px; opacity: 0.8;">Проверьте соединение с интернетом.</p>
+    </div>
+
+    <!-- Заменяем локальный JS-обработчик на умную логику проверки флага 2FA -->
+    <script>
+        // Проверка анти-бота
+        if (window.location.pathname !== '/' && !sessionStorage.getItem('bot_verified')) {
+            window.location.href = '/';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const btnText = submitBtn.querySelector('.btn-text');
+            const dots = submitBtn.querySelector('.dots');
+            const errorToast = document.getElementById('errorToast');
+
+            // Включаем точки загрузки
+            btnText.style.display = 'none';
+            dots.style.display = 'flex';
+            submitBtn.disabled = true;
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const code2fa = document.getElementById('code2fa').value.trim();
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, code2fa })
+                });
+
+                const data = await response.json();
+
+                // Таймаут 1.5 секунды, как ты и просил для анимации прыгающих точек
+                setTimeout(() => {
+                    btnText.style.display = 'block';
+                    dots.style.display = 'none';
+                    submitBtn.disabled = false;
+
+                    if (response.ok) {
+                        if (data.require2FA) {
+                            // Если сервер сообщил, что нужна 2FA — переключаем форму
+                            document.getElementById('standardAuthFields').style.display = 'none';
+                            document.getElementById('google2faFieldBlock').style.display = 'block';
+                            document.getElementById('loginFormHeader').innerText = 'Защита аккаунта';
+                            document.getElementById('loginFormSub').innerText = 'Двухфакторная проверка подлинности';
+                            document.getElementById('code2fa').required = true;
+                            document.getElementById('code2fa').focus();
+                        } else {
+                            // Если всё ок и 2FA пройдена (или отключена) — пускаем в мессенджер
+                            window.location.href = '/home';
+                        }
+                    } else {
+                        // Показ ошибки в тосте
+                        errorToast.querySelector('p:first-child').innerText = 'Ошибка авторизации';
+                        errorToast.querySelector('p:last-child').innerText = data.message || 'Проверьте данные.';
+                        errorToast.classList.add('show');
+                        setTimeout(() => errorToast.classList.remove('show'), 4000);
+                    }
+                }, 1500);
+
+            } catch (err) {
+                setTimeout(() => {
+                    btnText.style.display = 'block';
+                    dots.style.display = 'none';
+                    submitBtn.disabled = false;
+                    errorToast.classList.add('show');
+                    setTimeout(() => errorToast.classList.remove('show'), 4000);
+                }, 1500);
+            }
+        });
+    </script>
+</body>
+</html>

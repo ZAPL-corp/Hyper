@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYPER — Проверка безопасности</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .bot-container { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            background-color: #0b0e14; 
+            text-align: center; 
+        }
+        .spinner { 
+            width: 50px; 
+            height: 50px; 
+            border: 5px solid #161a23; 
+            border-top: 5px solid #00adb5; 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+            margin-bottom: 20px; 
+        }
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+    </style>
+</head>
+<body>
+    <div class="bot-container">
+        <div class="spinner"></div>
+        <h2>Защита HYPER</h2>
+        <p style="color: #8a8d93; margin-top: 10px;">Пожалуйста, подождите, мы проверяем безопасность вашего соединения...</p>
+    </div>
+
+    <script>
+        // Перед стартом очищаем старые сессии
+        sessionStorage.removeItem('bot_verified');
+
+        // Имитируем проверку безопасности на 2 секунды
+        setTimeout(() => {
+            // Записываем метку, что пользователь — человек
+            sessionStorage.setItem('bot_verified', 'true');
+            // Перенаправляем на страницу входа без создания петли в истории браузера
+            window.location.replace('/login');
+        }, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYPER — Друзья</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- ЛЕВОЕ МЕНЮ (Дублируем для визуальной целостности) -->
+        <div class="sidebar-chats">
+            <div class="brand-header" onclick="location.href='/home'">HYPER<span>+</span></div>
+            
+            <div class="chat-link active" onclick="location.href='/friends'" style="margin-top:10px;">
+                <div class="icon-box">👥</div>
+                <div style="font-weight: bold;">Друзья и заявки</div>
+            </div>
+            
+            <button class="btn-round" onclick="location.href='/home'" style="margin: 20px; width: auto; padding: 12px 16px; font-size: 14px;">← В чаты</button>
+        </div>
+
+        <!-- ОСНОВНАЯ ПАНЕЛЬ ДРУЗЕЙ -->
+        <div class="friends-container">
+            <div class="friends-header">
+                <div class="friends-tab active" id="tab-all" onclick="loadFriendsTab('all')">Список друзей</div>
+                <div class="friends-tab" id="tab-requests" onclick="loadFriendsTab('requests')">Входящие заявки</div>
+                <div class="btn-add-friend-top" onclick="sendFriendPrompt()">+ Добавить друга</div>
+            </div>
+
+            <div class="friends-content" id="friendsContentList">
+                <!-- Сюда JS выводит динамические списки контактов -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Функция автоматического применения темы и масштаба интерфейса
+        function applyPreferences() {
+            const savedTheme = localStorage.getItem('hyper_theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            } else {
+                document.body.classList.remove('light-theme');
+            }
+
+            const savedScale = localStorage.getItem('hyper_scale') || '16px';
+            document.documentElement.style.fontSize = savedScale;
+        }
+
+        function createAvatarHtml(username, color, customUrl) {
+            if(customUrl) return `<div class="avatar-circle" style="background-image: url('${customUrl}'); width:32px; height:32px;"></div>`;
+            return `<div class="avatar-letter" style="background-color: ${color}; width:32px; height:32px; font-size:14px; border-width: 1px;">${username.charAt(0)}</div>`;
+        }
+
+        async function loadFriendsTab(type) {
+            applyPreferences(); // Обновляем стили оформления темы
+            
+            document.querySelectorAll('.friends-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${type === 'all' ? 'all' : 'requests'}`).classList.add('active');
+
+            const res = await fetch('/api/friends/list');
+            const data = await res.json();
+            const container = document.getElementById('friendsContentList');
+            container.innerHTML = '';
+
+            if (type === 'all') {
+                if(data.friends.length === 0) {
+                    container.innerHTML = '<p style="color:#525866; font-size: 14px;">У вас пока нет добавленных друзей.</p>';
+                    return;
+                }
+                data.friends.forEach(f => {
+                    container.innerHTML += `
+                        <div class="friend-row">
+                            <div class="friend-info">
+                                ${createAvatarHtml(f.username, f.avatarColor, f.customAvatar)}
+                                <span style="font-weight:bold;">${f.username}</span>
+                            </div>
+                            <button class="action-btn decline" onclick="alert('Функция удаления из друзей находится в разработке')">Удалить</button>
+                        </div>
+                    `;
+                });
+            } else {
+                if(data.incoming.length === 0) {
+                    container.innerHTML = '<p style="color:#525866; font-size: 14px;">Список входящих запросов пуст.</p>';
+                    return;
+                }
+                data.incoming.forEach(f => {
+                    container.innerHTML += `
+                        <div class="friend-row">
+                            <div class="friend-info">
+                                ${createAvatarHtml(f.username, f.avatarColor, f.customAvatar)}
+                                <span style="font-weight:bold;">${f.username}</span>
+                            </div>
+                            <div class="action-buttons">
+                                <button class="action-btn accept" onclick="acceptFriend('${f.email}')">Принять</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        async function sendFriendPrompt() {
+            const name = prompt('Введите точный никнейм пользователя для отправки запроса в друзья:');
+            if(!name) return;
+
+            const res = await fetch('/api/friends/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetUsername: name })
+            });
+            const data = await res.json();
+            alert(data.message);
+            loadFriendsTab('all');
+        }
+
+        async function acceptFriend(email) {
+            await fetch('/api/friends/accept', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetEmail: email })
+            });
+            loadFriendsTab('requests');
+        }
+
+        window.onload = () => loadFriendsTab('all');
+    </script>
+</body>
+</html>
