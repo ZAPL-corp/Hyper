@@ -7,7 +7,7 @@
 
 ---
 
-## Разроботчики:
+## Разработчики:
 - [CEO](https://github.com/AlbeePython)
 - [Server](https://github.com/damiry947)
 - [Take place](https://forms.yandex.ru/u/6a12e78195add58b2edbc845)
