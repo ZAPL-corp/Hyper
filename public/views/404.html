@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HYPER — Ошибка 404</title>
+    <title>Страница не найдена!</title>
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .error-page-wrapper {
@@ -21,24 +21,63 @@
             font-size: 130px;
             font-weight: 900;
             color: #161a23;
-            text-shadow: 0 0 25px rgba(0, 173, 181, 0.45);
+            text-shadow: 0 0 25px #fff;
             line-height: 1;
             margin-bottom: 15px;
             letter-spacing: -4px;
         }
-        .error-code span { color: #00adb5; }
+        .error-code span { color: #fff; }
     </style>
 </head>
 <body>
 
     <div class="error-page-wrapper">
         <div class="error-code">4<span>0</span>4</div>
-        <h2 style="color: #fff; font-size: 24px; margin-bottom: 12px; font-weight: 700;">УПС! Не удалось загрузить страницу...</h2>
-        <p style="color: #8a90a0; max-width: 420px; margin-bottom: 35px; line-height: 1.5; font-size: 14px;">Похоже, данный адрес не существует, защищен протоколом безопасности или пользователь переехал на другой канал.</p>
+        <h2 style="color: #fff; font-size: 24px; margin-bottom: 12px; font-weight: 700; " id="random" class="random">Ваша страница был потерян.</h2>
+        <p style="color: #8a90a0; max-width: 420px; margin-bottom: 35px; line-height: 1.5; font-size: 14px;">Возможно группу/страницу/бота/канал съели!</p>
         <button class="btn-round" onclick="location.href='/home'" style="max-width: 220px; font-size: 14px; padding: 12px 24px;">Вернуться в мессенджер</button>
     </div>
 
     <script>
+        const randomTexts = [
+            "Простите, но мы потеряли страницу.",
+            "К вашему сожалению, данной страницы больше нет.",
+            "Извините, страница потеряна.",
+            "Страница не найдена. Возможно, она переехала.",
+            "Увы, по этому адресу ничего нет.",
+            "Данная страница недоступна или была удалена.",
+            "Мы искали эту страницу, но не нашли.",
+            "Похоже, вы попали не туда.",
+            "Эта страница ушла в неизвестном направлении.",
+            "Страница не существует. Проверьте адрес.",
+            "Упс! Вали к чёрту!",
+            "Вам не хватило денег, чтобы открыть эту страницу.",
+            "Страница сбежала. Мы подали в розыск.",
+            "Здесь была страница. Ключевое слово — была.",
+            "404: Страница ушла покурить и не вернулась.",
+            "Этой страницы нет. И никогда не было. Вы всё выдумали.",
+            "Страница заблокирована за плохое поведение.",
+            "Вы промахнулись мимо страницы.",
+            "Страница спряталась. Играем в прятки?",
+            "Тут пусто. Совсем пусто. Абсолютно.",
+            "Страница умерла. Мы скорбим.",
+            "Страница утонула в пучине интернета.",
+            "Эту страницу съели. Не спрашивайте кто.",
+            "Страница потеряна безвозвратно. Как носки в стирке.",
+            "Страница отправилась в лучший мир.",
+            "Мы похоронили эту страницу. Помяните её.",
+            "Страница испарилась. Возможно, была инопланетянами похищена.",
+
+            "404. Страница не найдена.",
+            "Ошибка 404: контент отсутствует.",
+            "Страница существует только в параллельной вселенной.",
+            "Доступ запрещён. Причина: страницы нет.",
+            "Запрошенный ресурс недоступен.",
+            "Страница удалена по запросу Вселенной."
+        ];
+        const randomIndex = Math.floor(Math.random() * randomTexts.length);
+        const randomText = randomTexts[randomIndex];
+        document.getElementById("random").textContent = randomText;
         if (localStorage.getItem('hyper_theme') === 'light') {
             document.body.classList.add('light-theme');
         }
