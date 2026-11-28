@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <!-- или если иконка в папке assets -->
+    <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
+    <title>404 — Пользователь не найден</title>
+    <style>
+        body {
+            background: #09090b;
+            color: white;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 { font-size: 80px; margin: 0; color: #00d1ff; }
+        p { color: #a1a1aa; font-size: 18px; }
+        .btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: #00d1ff;
+            color: black;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>404</h1>
+    <p>Упс! Такого пользователя в HYPER не существует.</p>
+    <a href="/home" class="btn">Вернуться в чаты</a>
+</body>
+</html>

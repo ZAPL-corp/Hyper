@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
+    <title>HYPER — Друзья</title>
+    <link rel="stylesheet" href="/css/style.css?v=20261117-104021">
+    <style>
+        .friends-container {
+            flex: 1; display: flex; flex-direction: column;
+            background: var(--bg-surface); border-radius: var(--radius-xl);
+            overflow: hidden; box-shadow: var(--shadow-md);
+        }
+        .friends-header {
+            display: flex; align-items: center; gap: 8px;
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            background: var(--bg-elevated); flex-wrap: wrap;
+        }
+        .friends-tab {
+            padding: 8px 18px; border-radius: var(--radius-full);
+            font-size: 13px; font-weight: 600; color: var(--text-secondary);
+            cursor: pointer; transition: all var(--transition);
+            border: 1.5px solid transparent; position: relative;
+        }
+        .friends-tab:hover  { background: var(--bg-hover); color: var(--text-primary); }
+        .friends-tab.active {
+            background: var(--accent-subtle); color: var(--accent); border-color: var(--border-accent);
+        }
+        .friends-tab .badge {
+            position: absolute; top: -4px; right: -4px;
+            background: #ff4d4d; color: #fff;
+            width: 18px; height: 18px; border-radius: 50%;
+            font-size: 10px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-add-friend-top {
+            margin-left: auto; padding: 9px 20px;
+            border-radius: var(--radius-full);
+            background: linear-gradient(135deg, var(--accent), #009baa);
+            color: #fff; font-size: 13px; font-weight: 700;
+            cursor: pointer; border: none; transition: all var(--transition);
+            box-shadow: var(--shadow-accent);
+        }
+        .btn-add-friend-top:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,200,212,0.35); }
+        .friends-content {
+            flex: 1; overflow-y: auto; padding: 16px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .friend-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; background: var(--bg-elevated);
+            border: 1.5px solid var(--border); border-radius: var(--radius-md);
+            transition: all var(--transition);
+            animation: slideInUp 0.28s both;
+        }
+        .friend-row:hover { border-color: var(--border-accent); background: var(--bg-hover); }
+        .friend-row.incoming-req { border-color: rgba(0,200,212,0.25); }
+        .friend-info { display: flex; align-items: center; gap: 12px; }
+        .friend-info span { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .action-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+        .action-btn {
+            padding: 7px 16px; border-radius: var(--radius-full);
+            font-size: 12px; font-weight: 700; cursor: pointer;
+            border: none; transition: all var(--transition);
+        }
+        .action-btn.chat-btn    { background: var(--accent-subtle); color: var(--accent); border: 1.5px solid var(--border-accent); }
+        .action-btn.chat-btn:hover { background: var(--accent); color: #fff; }
+        .action-btn.accept      { background: rgba(35,165,90,0.12); color: #23a55a; border: 1.5px solid rgba(35,165,90,0.3); }
+        .action-btn.accept:hover { background: #23a55a; color: #fff; }
+        .action-btn.decline     { background: rgba(255,77,77,0.08); color: #ff4d4d; border: 1.5px solid rgba(255,77,77,0.25); }
+        .action-btn.decline:hover { background: #ff4d4d; color: #fff; }
+        .friends-empty {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 60px 20px; gap: 12px; color: var(--text-muted); text-align: center;
+        }
+        .friends-empty .empty-icon {
+            font-size: 48px; line-height: 1; margin-bottom: 4px;
+            animation: floatUp 3s ease-in-out infinite;
+        }
+        .friends-empty h3 { color: var(--text-secondary); font-size: 16px; font-weight: 700; }
+        .friends-empty p  { font-size: 13px; max-width: 260px; line-height: 1.5; }
+        .addfriend-modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(4,6,10,0.82); backdrop-filter: blur(10px);
+            display: none; justify-content: center; align-items: center; z-index: 3000;
+        }
+        .addfriend-modal-overlay.active { display: flex; }
+        .addfriend-modal-box {
+            background: var(--bg-elevated); border: 1px solid var(--border);
+            border-radius: var(--radius-xl); padding: 32px;
+            width: 100%; max-width: 420px; box-shadow: var(--shadow-lg);
+            animation: bounceIn 0.3s both;
+        }
+        .addfriend-modal-box h3 { font-size: 20px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px; }
+        .addfriend-modal-box p  { color: var(--text-secondary); font-size: 13px; margin-bottom: 22px; }
+
+        /* Mobile back to chats bar */
+        .mobile-top-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border);
+        }
+        .mobile-top-bar button {
+            display: flex; align-items: center; gap: 6px;
+            padding: 7px 14px; border-radius: var(--radius-full);
+            background: var(--accent-subtle); border: 1.5px solid var(--border-accent);
+            color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .mobile-top-bar h2 { font-size: 17px; font-weight: 800; }
+
+        @media (max-width: 768px) {
+            .mobile-top-bar { display: flex; }
+            .friends-container { border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Левая панель — скрыта на мобилке -->
+        <div class="sidebar-chats">
+            <div class="brand-header" onclick="location.href='/home'">HYPER<span></span></div>
+            <div class="chat-link active" onclick="location.href='/friends'" style="margin-top:10px;">
+                <div class="icon-box"><svg class="ico ico-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div style="font-weight:bold;">Друзья и заявки</div>
+            </div>
+            <div class="chat-link" onclick="location.href='/home'" style="margin-top:10px;">
+                <div class="icon-box" style="background:linear-gradient(135deg,#f59e0b,#d97706);">★</div>
+                <div style="font-weight:bold;">Избранное</div>
+            </div>
+            <div class="chat-link" onclick="location.href='/home'">
+                <div class="icon-box" style="background:linear-gradient(135deg,#00c8d4,#0089a4);">A</div>
+                <div>
+                    <div style="font-weight:bold;">HYPER Auth</div>
+                    <div style="font-size:11px;color:var(--text-muted);">Безопасность аккаунта</div>
+                </div>
+            </div>
+            <div class="chat-link" onclick="location.href='/home'">
+                <div class="icon-box" style="background:linear-gradient(135deg,#8b5cf6,#d946ef);">≋</div>
+                <div style="font-weight:bold;">Каналы</div>
+            </div>
+            <div class="chat-link" onclick="location.href='/home'">
+                <div class="icon-box" style="background:linear-gradient(135deg,#23a55a,#1a8045);">?</div>
+                <div style="font-weight:bold;">Поддержка</div>
+            </div>
+
+            <div style="padding:12px 16px;margin-top:auto;">
+                <button class="btn-round" onclick="location.href='/home'" style="width:100%;padding:12px 16px;font-size:14px;"><svg class="ico ico-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Вернуться в чаты</button>
+            </div>
+        </div>
+
+        <!-- Основная панель -->
+        <div class="friends-container">
+            <!-- Мобильная шапка с кнопкой назад -->
+            <div class="mobile-top-bar">
+                <button onclick="location.href='/home'"><svg class="ico ico-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Назад</button>
+                <h2>Друзья</h2>
+            </div>
+
+            <div class="friends-header">
+                <div class="friends-tab active" id="tab-all" onclick="loadFriendsTab('all')">Список друзей</div>
+                <div class="friends-tab" id="tab-requests" onclick="loadFriendsTab('requests')">
+                    Входящие заявки
+                    <span class="badge" id="incomingBadge" style="display:none;">0</span>
+                </div>
+                <button class="btn-add-friend-top" onclick="openAddFriendModal()">+ Добавить друга</button>
+            </div>
+
+            <div class="friends-content" id="friendsContentList"></div>
+        </div>
+    </div>
+
+    <!-- Модал добавления друга -->
+    <div class="addfriend-modal-overlay" id="addFriendModal">
+        <div class="addfriend-modal-box">
+            <h3>Добавить друга</h3>
+            <p>Введите никнейм пользователя HYPER</p>
+            <div class="input-group" style="margin-bottom:20px;">
+                <input type="text" id="addFriendInput" placeholder="Никнейм..." maxlength="32"
+                    style="width:100%;background:var(--bg-surface);border:1.5px solid var(--border);border-radius:var(--radius-md);padding:11px 14px;color:var(--text-primary);font-size:15px;outline:none;box-sizing:border-box;transition:border-color 0.2s;"
+                    onfocus="this.style.borderColor='var(--accent)'"
+                    onblur="this.style.borderColor='var(--border)'"
+                    onkeydown="if(event.key==='Enter')submitAddFriend()">
+            </div>
+            <div id="addFriendResult" style="font-size:13px;margin-bottom:16px;min-height:20px;"></div>
+            <div style="display:flex;gap:10px;">
+                <button onclick="closeAddFriendModal()"
+                    style="flex:1;padding:12px;border-radius:var(--radius-full);background:var(--bg-hover);border:1.5px solid var(--border);color:var(--text-primary);font-size:14px;cursor:pointer;font-weight:600;transition:all 0.2s;">
+                    Отмена
+                </button>
+                <button onclick="submitAddFriend()"
+                    style="flex:1;padding:12px;border-radius:var(--radius-full);background:linear-gradient(135deg,var(--accent),#009baa);border:none;color:#fff;font-size:14px;cursor:pointer;font-weight:700;transition:all 0.2s;">
+                    Отправить заявку
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function applyPreferences() {
+            document.body.classList.toggle('light-theme', localStorage.getItem('hyper_theme') === 'light');
+            const savedScale = localStorage.getItem('hyper_scale') || '16px';
+            document.documentElement.style.fontSize = savedScale;
+        }
+
+        function createAvatarHtml(username, color, customUrl) {
+            const safeColor = String(color||'#00c8d4').replace(/[^a-zA-Z0-9#,.()\s]/g, '');
+            const safeCustom = (customUrl && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(customUrl)) ? customUrl : '';
+            const safeName = String(username||'?').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            if (safeCustom) return `<div class="avatar-circle" style="background-image:url('${safeCustom}');width:38px;height:38px;border-radius:50%;background-size:cover;background-position:center;flex-shrink:0;"></div>`;
+            return `<div class="avatar-letter" style="background-color:${safeColor};width:38px;height:38px;font-size:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;">${safeName.charAt(0).toUpperCase()}</div>`;
+        }
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        async function loadFriendsTab(type) {
+            applyPreferences();
+            document.querySelectorAll('.friends-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(type === 'all' ? 'tab-all' : 'tab-requests').classList.add('active');
+
+            const res = await fetch('/api/friends/list');
+            const data = await res.json();
+            const container = document.getElementById('friendsContentList');
+            container.innerHTML = '';
+
+            const incoming = data.incoming || [];
+            const badge = document.getElementById('incomingBadge');
+            if (incoming.length > 0) {
+                badge.textContent = incoming.length;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            if (type === 'all') {
+                const friends = data.friends || [];
+                if (friends.length === 0) {
+                    container.innerHTML = `<div class="friends-empty"><div class="empty-icon"><svg class="ico ico-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Список друзей пуст</h3><p>Добавьте друзей, чтобы начать общение</p></div>`;
+                    return;
+                }
+                friends.forEach((f, i) => {
+                    const el = document.createElement('div');
+                    el.className = 'friend-row';
+                    el.style.animationDelay = (i * 0.04) + 's';
+                    const safeName = escapeHtml(f.username);
+                    const chatUrl = '/home/chat/' + encodeURIComponent(f.username);
+                    el.innerHTML = `
+                        <div class="friend-info">
+                            ${createAvatarHtml(f.username, f.avatarColor, f.customAvatar)}
+                            <span>${safeName}</span>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="action-btn chat-btn" onclick="location.href='${chatUrl}'"><svg class="ico ico-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Чат</button>
+                            <button class="action-btn decline" onclick="deleteFriend(this.dataset.username, this)" data-username="${safeName}">Удалить</button>
+                        </div>`;
+                    container.appendChild(el);
+                });
+            } else {
+                if (incoming.length === 0) {
+                    container.innerHTML = `<div class="friends-empty"><div class="empty-icon"><svg class="ico ico-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg></div><h3>Заявок пока нет</h3><p>Здесь появятся входящие заявки от других пользователей</p></div>`;
+                    return;
+                }
+                incoming.forEach((f, i) => {
+                    const el = document.createElement('div');
+                    el.className = 'friend-row incoming-req';
+                    el.id = 'req_' + f.username;
+                    el.style.animationDelay = (i * 0.04) + 's';
+                    const safeName = escapeHtml(f.username);
+                    el.innerHTML = `
+                        <div class="friend-info">
+                            ${createAvatarHtml(f.username, f.avatarColor, f.customAvatar)}
+                            <div>
+                                <div style="font-size:14px;font-weight:700;color:var(--text-primary);">${safeName}</div>
+                                <div style="font-size:12px;color:var(--text-muted);">Хочет добавить вас в друзья</div>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="action-btn accept" onclick="acceptFriend(this.dataset.username, this)" data-username="${safeName}"><svg class="ico ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Принять</button>
+                            <button class="action-btn decline" onclick="rejectFriend(this.dataset.username, this)" data-username="${safeName}"><svg class="ico ico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Отклонить</button>
+                        </div>`;
+                    container.appendChild(el);
+                });
+            }
+        }
+
+        async function acceptFriend(username, btn) {
+            btn.disabled = true; btn.textContent = '...';
+            try {
+                const res = await fetch('/api/friends/accept', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ targetUsername: username })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const row = document.getElementById('req_' + username);
+                    if (row) { row.style.opacity = '0'; row.style.transform = 'translateX(-20px)'; row.style.transition = 'all 0.3s'; setTimeout(() => row.remove(), 300); }
+                    loadFriendsTab('requests');
+                } else {
+                    alert(data.message || 'Ошибка при принятии заявки');
+                    btn.disabled = false; btn.innerHTML = '<svg class="ico ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Принять';
+                }
+            } catch (e) { alert('Ошибка сети'); btn.disabled = false; btn.innerHTML = '<svg class="ico ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Принять'; }
+        }
+
+        async function rejectFriend(username, btn) {
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/friends/reject', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ targetUsername: username })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const row = document.getElementById('req_' + username);
+                    if (row) { row.style.opacity = '0'; row.style.transform = 'translateX(-20px)'; row.style.transition = 'all 0.3s'; setTimeout(() => row.remove(), 300); }
+                    loadFriendsTab('requests');
+                }
+            } catch (e) { btn.disabled = false; }
+        }
+
+        async function deleteFriend(username, btn) {
+            if (!confirm('Удалить ' + username + ' из друзей?')) return;
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/friends/delete', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ friendUsername: username })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const row = btn.closest('.friend-row');
+                    if (row) { row.style.opacity = '0'; row.style.transform = 'scale(0.95)'; row.style.transition = 'all 0.3s'; setTimeout(() => row.remove(), 300); }
+                    loadFriendsTab('all');
+                } else {
+                    alert(data.message || 'Ошибка');
+                    btn.disabled = false;
+                }
+            } catch (e) { btn.disabled = false; }
+        }
+
+        function openAddFriendModal() {
+            document.getElementById('addFriendInput').value = '';
+            document.getElementById('addFriendResult').innerHTML = '';
+            document.getElementById('addFriendModal').classList.add('active');
+            setTimeout(() => document.getElementById('addFriendInput').focus(), 100);
+        }
+        function closeAddFriendModal() {
+            document.getElementById('addFriendModal').classList.remove('active');
+        }
+        document.getElementById('addFriendModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeAddFriendModal();
+        });
+
+        async function submitAddFriend() {
+            const name = document.getElementById('addFriendInput').value.trim();
+            const resultEl = document.getElementById('addFriendResult');
+            if (!name) { resultEl.innerHTML = '<span style="color:#ff4d4d;">Введите никнейм</span>'; return; }
+            resultEl.innerHTML = '<span style="color:var(--text-muted);">Отправляем заявку...</span>';
+            try {
+                const res = await fetch('/api/friends/request', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ targetUsername: name })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    resultEl.innerHTML = '<span style="color:#23a55a;display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> ' + (data.message || 'Заявка отправлена!') + '</span>';
+                    setTimeout(() => closeAddFriendModal(), 1500);
+                } else {
+                    resultEl.innerHTML = '<span style="color:#ff4d4d;">' + (data.message || 'Ошибка') + '</span>';
+                }
+            } catch (e) { resultEl.innerHTML = '<span style="color:#ff4d4d;">Ошибка сети</span>'; }
+        }
+
+        window.onload = () => loadFriendsTab('all');
+    </script>
+<script src="/js/consent.js"></script>
+</body>
+</html>

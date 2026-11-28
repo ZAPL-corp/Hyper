@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
+    <title>HYPER — Вход</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .promo-features {
+            position: absolute; bottom: 40px; left: 40px; right: 40px; z-index: 10;
+            background: rgba(11, 14, 20, 0.85); padding: 30px; border-radius: 16px;
+            border: 1px solid rgba(0, 173, 181, 0.2); backdrop-filter: blur(10px);
+        }
+        .promo-features h1 { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 15px; }
+        .promo-features h1 span { color: #00adb5; }
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .feature-item { display: flex; align-items: center; gap: 10px; color: #cbd0dc; font-size: 15px; }
+        .feature-item span { color: #00adb5; font-weight: bold; }
+
+        .auth-field-block { transition: opacity 0.3s ease; }
+
+        .login-tabs {
+            display: flex;
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 24px;
+            gap: 4px;
+        }
+        .login-tab {
+            flex: 1; padding: 9px 12px; border: none;
+            background: transparent; color: #8a90a0;
+            font-size: 13px; font-weight: 600; border-radius: 7px;
+            cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .login-tab.active { background: #00adb5; color: #0b0e14; }
+        .login-tab:not(.active):hover { color: #fff; }
+
+        #qrLoginBlock { display: none; }
+        #qrLoginBlock.visible { display: block; }
+        #passwordLoginBlock.hidden { display: none; }
+
+        .qr-wrapper {
+            display: flex; flex-direction: column;
+            align-items: center; gap: 16px; padding: 8px 0 4px;
+        }
+        .qr-image-box {
+            position: relative; width: 200px; height: 200px;
+            border-radius: 16px; border: 2px solid rgba(0,173,181,0.35);
+            overflow: hidden; background: #0d1117;
+            display: flex; align-items: center; justify-content: center;
+            animation: pulseGlow 2.4s ease infinite;
+        }
+        .qr-image-box img { width: 180px; height: 180px; border-radius: 10px; display: block; }
+        .qr-image-box .qr-overlay {
+            position: absolute; inset: 0;
+            background: rgba(13,17,23,0.88);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 8px; display: none;
+        }
+        .qr-image-box.expired .qr-overlay { display: flex; }
+        .qr-overlay span { color: #8a90a0; font-size: 13px; }
+        .qr-refresh-btn {
+            background: #00adb5; color: #0b0e14; border: none;
+            border-radius: 8px; padding: 7px 18px; font-size: 12px;
+            font-weight: 700; cursor: pointer;
+        }
+        .qr-refresh-btn:hover { background: #00c8d4; }
+        .qr-status-text { font-size: 13px; color: #8a90a0; text-align: center; }
+        .qr-status-text.confirmed { color: #4caf50; font-weight: 600; }
+        .qr-status-text.scanning  { color: #00adb5; font-weight: 600; }
+        .qr-timer { font-size: 11px; color: rgba(138,144,160,0.6); text-align: center; }
+        .qr-timer span { color: #00adb5; font-weight: 600; }
+        .qr-instruction { font-size: 12px; color: #8a90a0; text-align: center; line-height: 1.6; }
+        .qr-instruction strong { color: #cbd0dc; }
+        .qr-skeleton {
+            width: 180px; height: 180px;
+            background: linear-gradient(90deg, #1c2230 25%, #232c3d 50%, #1c2230 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite; border-radius: 10px;
+        }
+        @keyframes shimmer {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Mobile login logo header */
+        .mobile-auth-logo {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .mobile-auth-logo span:first-child {
+            font-size: 22px; font-weight: 900; color: #eef0f8; letter-spacing: -0.5px;
+        }
+        .mobile-auth-logo span:last-child {
+            font-size: 10px; font-weight: 700; color: #00c8d4;
+            background: rgba(0,200,212,0.1); padding: 3px 7px;
+            border-radius: 6px; letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-auth-logo { display: flex; }
+            .qr-image-box { width: 180px; height: 180px; }
+            .qr-image-box img { width: 160px; height: 160px; }
+            .qr-skeleton { width: 160px; height: 160px; }
+            .g-recaptcha { transform: scale(0.85); transform-origin: 0 0; }
+        }
+    </style>
+    <style>
+        #ecpOverlay { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: rgba(7,9,15,.97); padding: 24px; overflow-y: auto; }
+        #ecpOverlay .ecp-card { max-width: 520px; width: 100%; background: #12161f; border: 1px solid #1d2431; border-radius: 18px; padding: 30px 26px; color: #eef0f8; font-family: -apple-system,'Segoe UI',Roboto,Arial,sans-serif; box-sizing: border-box; }
+        #ecpOverlay h2 { margin: 0 0 8px; font-size: 22px; text-align: center; font-weight: 700; }
+        #ecpOverlay .ecp-sub { margin: 0 0 18px; color: #7d8899; font-size: 14px; line-height: 1.6; text-align: center; }
+        #ecpOverlay label.ecp-lbl { display: block; font-size: 12px; color: #8a90a0; margin: 0 0 6px; }
+        #ecpOverlay select, #ecpOverlay input[type=text], #ecpOverlay input[type=email] { width: 100%; padding: 11px 12px; border-radius: 10px; background: #0d1117; color: #eef0f8; border: 1px solid #262e3d; font-size: 14px; margin-bottom: 10px; box-sizing: border-box; }
+        #ecpOverlay input[type=text]:focus, #ecpOverlay input[type=email]:focus, #ecpOverlay select:focus { outline: none; border-color: #00adb5; }
+        #ecpRefresh { width: 100%; padding: 9px; border-radius: 9px; border: 1px solid #262e3d; background: transparent; color: #8a90a0; font-size: 12.5px; cursor: pointer; margin-bottom: 14px; }
+        #ecpRefresh:hover { color: #eef0f8; border-color: #3a4557; }
+        #ecpAction { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #00adb5; color: #0b0e14; font-size: 15px; font-weight: 700; cursor: pointer; }
+        #ecpAction:disabled { opacity: .45; cursor: default; }
+        .ecp-status { margin: 14px 0 0; font-size: 13px; text-align: center; color: #8a90a0; min-height: 18px; line-height: 1.5; }
+        .ecp-status.err { color: #ff6b6b; }
+        .ecp-status.ok { color: #4caf50; }
+        #ecpHint { display: none; margin: 10px 0 0; font-size: 12px; color: #8a90a0; text-align: center; line-height: 1.6; }
+        #ecpOverlay .ecp-consent { display: flex; align-items: flex-start; gap: 9px; margin: 8px 0 4px; font-size: 12.5px; line-height: 1.5; color: #8892a6; cursor: pointer; }
+        #ecpOverlay .ecp-consent input { margin-top: 2px; flex: none; width: 16px; height: 16px; cursor: pointer; }
+        #ecpOverlay a { color: #00adb5; }
+        #ecpOverlay .ecp-foot { margin: 14px 0 0; font-size: 11.5px; color: #5d6675; text-align: center; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left-side">
+            <div class="promo-features">
+                <h1>Платформа <span>HYPER</span></h1>
+                <ul class="feature-list">
+                    <li class="feature-item"><span><svg class="ico spark-ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span> Сквозное шифрование звонков и сообщений</li>
+                    <li class="feature-item"><span><svg class="ico spark-ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span> Единая защищенная база данных SQLite</li>
+                    <li class="feature-item"><span><svg class="ico spark-ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span> Создание персональных каналов и быстрое общение</li>
+                    <li class="feature-item"><span><svg class="ico spark-ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span> Уникальная экосистема квестов и наград Orbs</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="right-side">
+            <div class="auth-box">
+                <div class="mobile-auth-logo">
+                    <span>HYPER</span>
+                    <span>MESSENGER</span>
+                </div>
+                <h2 id="loginFormHeader">Войти в HYPER</h2>
+                <p id="loginFormSub">Нет аккаунта? <a href="/register">Создать профиль</a></p>
+
+                <div id="passwordLoginBlock">
+                    <form id="loginForm">
+                        <div id="standardAuthFields" class="auth-field-block">
+                            <div class="input-group">
+                                <label>Email почта</label>
+                                <input type="email" id="email" placeholder="name@example.com" autocomplete="email">
+                            </div>
+                            <div class="input-group">
+                                <label>Пароль</label>
+                                <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+                            </div>
+                        </div>
+
+                        <div id="emailCodeFieldBlock" class="auth-field-block" style="display:none;">
+                            <div class="input-group">
+                                <label style="color:#00adb5; font-weight:bold;">Код из письма</label>
+                                <input type="text" id="emailCode" placeholder="000000" maxlength="6"
+                                    style="text-align:center; font-size:24px; letter-spacing:6px; background-color:#1c2230; border-color:#00adb5;" autocomplete="one-time-code">
+                                <p style="font-size:12px; color:#8a90a0; margin-top:8px; text-align:center;">Мы отправили код на вашу почту.</p>
+                            </div>
+                        </div>
+
+                        <div id="google2faFieldBlock" class="auth-field-block" style="display:none;">
+                            <div class="input-group">
+                                <label style="color:#00adb5; font-weight:bold;">Код двухфакторной аутентификации</label>
+                                <input type="text" id="code2fa" placeholder="000000" maxlength="6"
+                                    style="text-align:center; font-size:24px; letter-spacing:6px; background-color:#1c2230; border-color:#00adb5;" autocomplete="one-time-code">
+                                <p style="font-size:12px; color:#8a90a0; margin-top:8px; text-align:center;">Откройте Google Authenticator на телефоне и введите код.</p>
+                            </div>
+                        </div>
+
+                        <div class="cf-turnstile" data-sitekey="0x4AAAAAAFfTDTCIQzVCtbch" data-theme="dark" style="transform: scale(0.9); transform-origin: 0 0;"></div>
+
+                        <button type="submit" class="btn-round" id="submitBtn">
+                            <span class="btn-text">Продолжить</span>
+                            <div class="dots"><span></span><span></span><span></span></div>
+                        </button>
+                    </form>
+
+                    <form id="verifyForm" style="display:none; margin-top:14px;">
+                        <div class="input-group">
+                            <label style="color:#00adb5; font-weight:bold;">Код подтверждения из письма</label>
+                            <input type="text" id="verifyCode" placeholder="000000" maxlength="6" inputmode="numeric"
+                                autocomplete="one-time-code"
+                                style="text-align:center; font-size:24px; letter-spacing:6px; background-color:#1c2230; border-color:#00adb5;" required>
+                            <p id="verifyHint" style="font-size:12px; color:#8a90a0; margin-top:8px; text-align:center;">Код отправлен на вашу почту.</p>
+                        </div>
+                        <button type="submit" class="btn-round" id="verifyBtn">
+                            <span class="btn-text">Подтвердить</span>
+                            <div class="dots"><span></span><span></span><span></span></div>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-error" id="errorToast">
+        <p>Не удалось соединиться с сервером!</p>
+        <p style="font-size:14px;opacity:0.8;">Проверьте соединение с интернетом.</p>
+    </div>
+
+<script src="/js/login-1.js"></script>
+<script src="/js/consent.js"></script>
+
+<div id="rknNotice" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(7,9,15,.96);padding:24px;">
+  <div style="max-width:520px;background:#12161f;border:1px solid #1d2431;border-radius:18px;padding:32px 28px;text-align:center;color:#eef0f8;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
+    <img src="/assets/icon.png" alt="HYPER" style="width:64px;height:64px;margin:0 auto 18px;display:block;border-radius:16px;">
+    <h2 style="margin:0 0 12px;font-size:22px;">Сервис временно недоступен</h2>
+    <p style="margin:0 0 10px;color:#7d8899;font-size:15px;line-height:1.6;">Регистрация и вход приостановлены.</p>
+    <p style="margin:0;color:#7d8899;font-size:14px;line-height:1.6;">Заявление в Роскомнадзор только подаётся — до его рассмотрения сервис не работает.</p>
+  </div>
+</div>
+
+</body>
+</html>

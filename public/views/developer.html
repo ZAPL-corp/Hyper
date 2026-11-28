@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYPER — Разработчикам</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body { background: var(--bg-base); color: var(--text-primary); font-family: 'Inter', sans-serif; display: block; height: auto; overflow-y: auto; }
+        .dev-wrap { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+
+        .dev-header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+        .dev-header .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg,#8b5cf6,#d946ef); display: flex; align-items: center; justify-content: center; color:#fff; font-weight:900; font-size:18px; }
+        .dev-header h1 { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin: 0; }
+        .dev-header .badge { background: rgba(139,92,246,0.15); color:#a78bfa; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; }
+        .dev-header .back { margin-left:auto; color: var(--text-muted); text-decoration: none; font-size:14px; }
+        .dev-header .back:hover { color: var(--accent); }
+
+        .dev-card { background: var(--bg-surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 20px; }
+        .dev-card h2 { font-size: 17px; font-weight: 800; margin: 0 0 12px; }
+        .dev-card p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin: 0 0 12px; }
+
+        .code-block {
+            background: #0a0d14; border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px 18px; font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+            font-size: 13px; line-height: 1.7; color: #c8d3f5; overflow-x: auto; white-space: pre;
+        }
+        .code-block .c-comment { color: #525866; }
+        .code-block .c-string { color: #a78bfa; }
+        .code-block .c-key { color: #00c8d4; }
+
+        .endpoint { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .method { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 6px; letter-spacing: 0.5px; }
+        .method.post { background: rgba(0,200,212,0.15); color: #00c8d4; }
+        .method.get  { background: rgba(45,199,109,0.15); color: #2dc76d; }
+        .endpoint .path { font-family: monospace; font-size: 13px; color: var(--text-primary); }
+        .endpoint .desc { font-size: 12px; color: var(--text-muted); }
+
+        .bot-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+        .bot-row .info { flex: 1; min-width: 150px; }
+        .bot-row .name { font-weight: 700; color: var(--text-primary); font-size: 14px; }
+        .bot-row .token { font-size: 11px; color: var(--text-muted); word-break: break-all; user-select: all; font-family: monospace; }
+        .btn { padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.18s; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #009baa); color: #0b0e14; font-weight: 800; }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-danger { background: rgba(255,71,87,0.1); border: 1.5px solid rgba(255,71,87,0.3); color: #ff4757; }
+        .btn-danger:hover { background: #ff4757; color: #fff; }
+        .btn-secondary { background: var(--bg-hover); border: 1.5px solid var(--border); color: var(--text-primary); }
+        .input { width: 100%; padding: 10px 12px; background: var(--bg-elevated); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text-primary); font-size: 13px; outline: none; box-sizing: border-box; }
+        .input:focus { border-color: var(--accent); }
+        .form-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        .empty { color: var(--text-muted); font-size: 13px; padding: 6px 0; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); }
+        th { color: var(--text-primary); font-weight: 700; }
+
+        @media (max-width: 768px) {
+            .dev-wrap { padding: 20px 14px 60px; }
+        }
+    </style>
+</head>
+<body>
+<div class="dev-wrap">
+    <div class="dev-header">
+        <div class="logo">H</div>
+        <h1>Разработчикам</h1>
+        <div class="badge">API · Боты</div>
+        <a class="back" href="/home">← В мессенджер</a>
+    </div>
+
+    <!-- Документация -->
+    <div class="dev-card">
+        <h2>Быстрый старт</h2>
+        <p>Создайте бота, получите токен и отправляйте сообщения пользователям через простой HTTP API.</p>
+        <div class="code-block"><span class="c-comment"># Создать бота (в интерфейсе ниже) → получишь токен hyper_...</span>
+
+<span class="c-key">POST</span> /api/bot/send
+<span class="c-key">Authorization:</span> Bearer <span class="c-string">&lt;токен&gt;</span>
+Content-Type: application/json
+
+{
+  <span class="c-string">"to"</span>: <span class="c-string">"Damiry947"</span>,
+  <span class="c-string">"message"</span>: <span class="c-string">"Привет! Это бот."</span>
+}</div>
+    </div>
+
+    <div class="dev-card">
+        <h2>Эндпоинты</h2>
+
+        <div class="endpoint">
+            <span class="method post">POST</span><span class="path">/api/bot/send</span>
+            <span class="desc">отправить ЛС от имени бота</span>
+        </div>
+        <div class="endpoint">
+            <span class="method get">GET</span><span class="path">/api/bot/me</span>
+            <span class="desc">информация о боте по токену</span>
+        </div>
+
+        <p style="margin-top:12px;">Токен передаётся в заголовке <code style="color:var(--accent)">Authorization: Bearer &lt;токен&gt;</code>. Сообщение приходит пользователю в чат с ботом.</p>
+    </div>
+
+    <div class="dev-card">
+        <h2>Пример на Python</h2>
+        <div class="code-block"><span class="c-key">import</span> requests
+
+r = requests.post(
+    <span class="c-string">"https://hyper-messenger.ru/api/bot/send"</span>,
+    headers={<span class="c-string">"Authorization"</span>: <span class="c-string">"Bearer hyper_..."</span>},
+    json={<span class="c-string">"to"</span>: <span class="c-string">"Damiry947"</span>, <span class="c-string">"message"</span>: <span class="c-string">"Привет!"</span>}
+)
+print(r.json())</div>
+    </div>
+
+    <div class="dev-card">
+        <h2>Пример на JavaScript</h2>
+        <div class="code-block"><span class="c-key">const</span> res = <span class="c-key">await</span> fetch(<span class="c-string">"/api/bot/send"</span>, {
+  method: <span class="c-string">"POST"</span>,
+  headers: {
+    <span class="c-string">"Content-Type"</span>: <span class="c-string">"application/json"</span>,
+    <span class="c-string">"Authorization"</span>: <span class="c-string">"Bearer hyper_..."</span>
+  },
+  body: JSON.stringify({ to: <span class="c-string">"Damiry947"</span>, message: <span class="c-string">"Привет!"</span> })
+});
+console.log(<span class="c-key">await</span> res.json());</div>
+    </div>
+
+    <!-- Мои боты -->
+    <div class="dev-card">
+        <h2>Мои боты</h2>
+        <div class="form-row">
+            <input type="text" id="newBotName" class="input" placeholder="Имя нового бота" maxlength="32" style="flex:1; min-width:200px;">
+            <button class="btn btn-primary" onclick="createBot()">Создать бота</button>
+        </div>
+        <div id="botsList"><div class="empty">Загрузка...</div></div>
+    </div>
+
+    <!-- Проверка токена -->
+    <div class="dev-card">
+        <h2>Проверка токена</h2>
+        <p>Вставьте токен бота — покажем, работает ли он и кто его владелец.</p>
+        <div class="form-row">
+            <input type="text" id="testTokenInput" class="input" placeholder="hyper_..." style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter')testToken()">
+            <button class="btn btn-secondary" onclick="testToken()">Проверить</button>
+        </div>
+        <div id="testTokenResult" style="font-size:13px; min-height:20px; margin-top:4px;"></div>
+    </div>
+
+    <!-- Ошибки API -->
+    <div class="dev-card">
+        <h2>Коды ошибок</h2>
+        <table>
+            <tr><th>HTTP</th><th>Значение</th></tr>
+            <tr><td>400</td><td>Некорректный запрос (нет полей to/message)</td></tr>
+            <tr><td>401</td><td>Недействительный или отсутствующий токен</td></tr>
+            <tr><td>404</td><td>Пользователь-получатель не найден</td></tr>
+            <tr><td>500</td><td>Внутренняя ошибка сервера</td></tr>
+        </table>
+    </div>
+</div>
+
+<script src="/js/consent.js"></script>
+<script src="/js/developer-csp-1.js"></script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+HYPER — API ДЛЯ ANDROID
+Версия от 15.11.2026
+
+================================================================
+1. ОБЩЕЕ
+================================================================
+
+База:        https://android.hyper-messenger.ru   (только API, страниц нет)
+             https://web.hyper-messenger.ru        (то же API + веб-интерфейс)
+
+Поддомен android отдаёт:
+  /api/...       -> приложение (через туннель 127.0.0.1:3100 -> сервер приложения)
+  /media/...     -> файлы (аватарки, картинки)
+  /socket.io/... -> веб-сокеты
+Всё остальное -> 404 {"error":"Страницы отключены..."}
+
+Формат: JSON в запросе и в ответе, UTF-8.
+Заголовки: Content-Type: application/json
+Авторизация: Authorization: Bearer <token>   (живёт 30 дней)
+             либо cookie auth_user=<email> (для веба)
+
+Коды ответов:
+  200 успех
+  400 неверные данные
+  401 нет или истёк токен
+  403 нет прав (в т.ч. админ без 2FA, чужое сообщение)
+  404 объект не найден
+  409 конфликт (например, заявка закрыта)
+  413 файл слишком большой
+  429 сработал лимит частоты
+  500 ошибка сервера
+
+Лимиты: сообщения 30/10с, аватарка 10/мин, ответ поддержки 60/мин,
+        правка/удаление 30/мин, повторная отправка кода 5/10мин.
+
+================================================================
+2. РЕГИСТРАЦИЯ И ВХОД
+================================================================
+
+POST /api/register
+  {"email":"...","username":"...","password":"...","cf-turnstile-response":"<token>"}
+  -> {"success":true}  + письмо с кодом (10 минут)
+  Ограничения: username 2-32 символа, password от 6 символов.
+
+POST /api/verify
+  {"code":"123456"}
+  Нужна cookie reg_email (ставится при register/resend).
+  -> {"success":true,"token":"<bearer>"}
+
+POST /api/resend-verification
+  {"email":"..."}
+  -> {"success":true}   старый код заменяется новым
+
+POST /api/login
+  {"email":"...","password":"...","cf-turnstile-response":"<token>"}
+  -> {"success":true,"token":"<bearer>"}  либо  {"require2fa":true}
+
+POST /api/login-2fa
+  {"code":"123456"}     шестизначный код из приложения-аутентификатора
+  -> {"success":true,"token":"<bearer>"}
+
+POST /api/login-email-code
+  вход по коду из письма (без пароля)
+
+POST /api/auth/token      обменять cookie-сессию на Bearer
+POST /api/logout          выход (cookie)
+POST /api/auth/logout     выход (Bearer)
+POST /api/anti-bot/verify проверка капчи отдельно
+
+POST /api/cookie-consent  {"accepted":true}
+
+================================================================
+3. КАПЧА ДЛЯ ПРИЛОЖЕНИЯ (WebView)
+================================================================
+
+GET|POST /api/captcha/page?cb=hyper://captcha
+  Отдаёт HTML-страницу с виджетом Cloudflare Turnstile.
+  После решения:
+    1) редирект на  <cb>?token=<turnstile-token>
+    2) вызов        window.HyperCaptcha.onToken(token), если проброшен JS-мост
+
+  Пример для Android:
+    webView.addJavascriptInterface(obj, "HyperCaptcha")
+    webView.loadUrl(base + "/api/captcha/page?cb=hyper://captcha")
+    shouldOverrideUrlLoading: если url начинается с hyper://captcha
+      -> взять параметр token и отправить в cf-turnstile-response
+
+  Токен одноразовый, живёт 5 минут.
+
+================================================================
+4. ПРОФИЛЬ И БЕЗОПАСНОСТЬ
+================================================================
+
+GET  /api/me
+  -> {username, email, role, avatarColor, customAvatar, twoFactorEnabled,
+      isPremium, customStatusText, customStatusMedia, animationsEnabled,
+      account_type, bio, org_logo, verified, isAdmin, friendsList}
+
+POST /api/profile/update      изменить профиль
+POST /api/update-profile      то же (старый алиас)
+POST /api/change-password     смена пароля (отзывает все токены)
+
+POST /api/avatar
+  {"image":"data:image/png;base64,..."}    до 8 МБ, png/jpeg/gif/webp
+  -> {"success":true,"customAvatar":"https://.../media/<hash>.png"}
+
+DELETE /api/avatar            сбросить аватарку
+
+POST /api/2fa/setup           -> {"qrCode":"data:image/png;base64,...","secret":"..."}
+                                 метка в аутентификаторе: HYPER:<ник>
+POST /api/2fa/verify-toggle   {"token":"123456","enable":true|false}
+
+GET  /api/sessions            список активных сессий
+POST /api/sessions/close      {"id":...}
+
+POST /api/delete-account/request   -> код на почту
+POST /api/delete-account/confirm   {"code":"123456","password":"..."}
+
+================================================================
+5. СООБЩЕНИЯ
+================================================================
+
+POST /api/messages
+  {"to":"username","message":"текст","client_msg_id":"uuid"}
+  client_msg_id нужен для офлайн-очереди: повтор с тем же id не создаст дубль
+  -> {"success":true,"id":123,"duplicate":false}
+
+GET  /api/messages?peer=<username>&since=<id>&limit=50
+  -> история переписки (расшифрованная)
+
+POST /api/messages/edit    {"id":123,"message":"новый текст"}   только своё
+POST /api/messages/delete  {"id":123}                           только своё
+  чужие -> 403, несуществующие -> 404
+
+POST /api/read             {"peer":"username","last_id":123}
+GET  /api/read             состояние прочитанного
+
+POST /api/reactions/toggle {"type":"message","id":123,"reaction":"👍"}
+GET  /api/reactions/:type/:id
+
+POST /api/users/batch      {"usernames":["a","b"]} -> профили пачкой
+GET  /api/hyper-auth-messages   служебные уведомления о входе
+
+Медиа: в поле message можно передать data:image/... — сервер сохранит файл,
+дедуплицирует по sha256 и вернёт ссылку /media/<hash>.<ext>
+
+================================================================
+6. ДРУЗЬЯ, ГРУППЫ, КАНАЛЫ, ИЗБРАННОЕ
+================================================================
+
+GET  /api/friends/list
+POST /api/friends/request  {"username":"..."}
+POST /api/friends/accept   {"username":"..."}
+POST /api/friends/reject   {"username":"..."}
+POST /api/friends/delete   {"username":"..."}
+
+GET  /api/groups/list
+GET  /api/groups/info/:id
+POST /api/groups/create    {"name":"...","members":["a","b"]}
+
+POST /api/groups/messages/edit    {"id":123,"message":"..."}   только своё
+POST /api/groups/messages/delete  {"id":123}                   только своё
+
+GET  /api/channels/list
+GET  /api/channels/:id/posts
+POST /api/channels/create          {"name":"...","description":"..."}
+POST /api/channels/:id/post        {"message":"..."}
+POST /api/channels/:id/moderators  {"username":"..."}
+POST /api/channels/toggle-sub      {"channelId":1}
+
+GET  /api/favorites
+POST /api/favorites/save    {"messageId":123}
+POST /api/favorites/delete  {"messageId":123}
+
+GET  /api/pinned/:user
+POST /api/pinned/set        {"username":"...","messageId":123}
+POST /api/pinned/remove     {"username":"...","messageId":123}
+
+================================================================
+7. ПОДДЕРЖКА (в обычном чате, отдельного чата нет)
+================================================================
+
+POST /api/support/ticket
+  {"message":"описание проблемы"}    до 5000 символов
+  -> {"success":true,"ticketId":12}
+  Пользователю сразу приходит сообщение от «HYPER Support» в личный чат,
+  владельцу — уведомление по сокету (support_ticket).
+
+GET  /api/support/my
+  -> {"tickets":[{id,message,status,created_at}]}   свои заявки
+  status: new | answered | closed
+
+-- только владелец сервиса (аккаунт Damiry947) --
+GET  /api/support/tickets                 все заявки (до 200)
+POST /api/support/reply  {"ticketId":12,"message":"ответ"}
+     -> кладёт ответ в чат пользователю от «HYPER Support», статус -> answered
+     закрытая заявка -> 409
+POST /api/support/close  {"ticketId":12}  -> status closed
+
+================================================================
+8. ШИФРОВАНИЕ, БОТЫ, ВЕРИФИКАЦИЯ
+================================================================
+
+GET  /api/e2ee/key/:username    публичный ключ собеседника
+POST /api/e2ee/key              {"publicKey":"..."}
+
+GET  /api/bot/me
+GET  /api/bots/list
+GET  /api/bots/names
+POST /api/bots/create   {"name":"...","description":"..."}
+POST /api/bots/delete   {"name":"..."}
+POST /api/bot/send      {"bot":"...","to":"...","message":"..."}
+
+GET  /api/verify/my
+GET  /api/verify/requests
+POST /api/verify/request  {"message":"..."}
+POST /api/verify/decide   {"requestId":1,"approve":true}
+
+================================================================
+9. ЗВОНКИ
+================================================================
+
+GET /api/call/config
+  -> {"iceServers":[
+        {"urls":["stun:31.56.211.174:3478"]},
+        {"urls":["turn:31.56.211.174:3478?transport=udp",
+                 "turn:31.56.211.174:3478?transport=tcp"],
+         "username":"<временный>","credential":"<временный>"}],
+      "ttl":3600,"turnEnabled":true}
+
+  Креды TURN одноразовые на час — запрашивать при каждом звонке.
+
+Сигналинг — через socket.io (раздел 10).
+
+================================================================
+10. ВЕБ-СОКЕТЫ (socket.io)
+================================================================
+
+Подключение: io(baseUrl, { transports:["websocket"] })
+Сразу после connect отправить:
+    identify  "<ваш ник>"
+Без identify события не маршрутизируются (сервер не знает, кто вы).
+Ник обязан совпадать с cookie/Bearer-сессией, иначе auth_error.
+
+Звонки:
+  emit call_offer  {to, offer}       -> on call_incoming  {from, offer}
+  emit call_answer {to, answer}      -> on call_answered  {from, answer}
+  emit call_ice    {to, candidate}   -> on call_ice       {from, candidate}
+  emit call_end    {to}              -> on call_ended     {from}
+  emit call_reject {to}              -> on call_rejected  {from}
+
+Сообщения:
+  emit private_message {to, message}   -> on msg_receive {id, from, message, avatarColor, customAvatar}
+  emit group_message   {groupId, message} -> on group_msg_receive {...}
+  on user_typing {roomId, username, isGroup}
+
+Уведомления:
+  support_ticket {ticketId, from, message}   (только владельцу)
+  hyper_auth_notification {ip}               (вход с нового адреса)
+  global_notification {from, message, chatUrl}
+
+================================================================
+11. АДМИН (нужна включённая 2FA у аккаунта)
+================================================================
+
+GET    /api/export/db            дамп базы (JSON)
+GET    /api/admin/ip-bans
+POST   /api/admin/ip-bans        {"ip":"1.2.3.4","reason":"..."}
+DELETE /api/admin/ip-bans        {"ip":"1.2.3.4"}
+POST   /api/desktop/import       {"email":"...","password":"..."}
+
+Без 2FA -> 403 «Для админ-функций включите двухфакторную аутентификацию».
+
+================================================================
+12. СЛУЖЕБНОЕ
+================================================================
+
+GET /api/status          состояние сервиса
+GET /api/public-config   публичные настройки (в т.ч. site key капчи)
+GET /media/:name         файлы (аватарки, картинки)
+
+================================================================
+13. ПРИМЕРЫ
+================================================================
+
+Вход:
+  curl -X POST https://android.hyper-messenger.ru/api/login \
+       -H "Content-Type: application/json" \
+       -d '{"email":"user@example.com","password":"secret","cf-turnstile-response":"TOKEN"}'
+
+Отправка сообщения:
+  curl -X POST https://android.hyper-messenger.ru/api/messages \
+       -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+       -d '{"to":"Damiry947","message":"привет","client_msg_id":"550e8400-e29b"}'
+
+История:
+  curl "https://android.hyper-messenger.ru/api/messages?peer=Damiry947&limit=50" \
+       -H "Authorization: Bearer TOKEN"
+
+Аватарка:
+  curl -X POST https://android.hyper-messenger.ru/api/avatar \
+       -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+       -d '{"image":"data:image/png;base64,iVBORw0..."}'
+
+================================================================
+14. ВАЖНО ДЛЯ СБОРКИ ПОД RUSTORE
+================================================================
+
+- Google-сервисов нет => FCM не работает. Для входящего звонка при
+  закрытом приложении нужен foreground-сервис или свой канал пушей.
+- Капча Turnstile требует WebView с доступом в интернет; при недоступности
+  challenges.cloudflare.com вход/регистрация не пройдут (ответ 400).
+- Токен хранить в Android Keystore, не в открытых настройках.
+- На 401 — запросить новый токен через /api/auth/token или перелогиниться.
+- Домен android.hyper-messenger.ru должен иметь A-запись на 94.232.46.58,
+  иначе снаружи он не резолвится (на 15.11.2026 записи нет).

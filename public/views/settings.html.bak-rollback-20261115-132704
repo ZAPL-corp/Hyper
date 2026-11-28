@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
+    <title>HYPER — Настройки</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Material Symbols Rounded — filled vivid icons (non-blocking) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" media="print" onload="this.media='all'">
+    <!-- jsQR загружается динамически только при открытии QR-сканера -->
+    <style>
+        /* ==========================================
+           SETTINGS PAGE LAYOUT
+           ========================================== */
+        body { overflow: hidden; }
+
+        .s-root {
+            display: flex; height: 100vh; width: 100%;
+            background: var(--bg-base); overflow: hidden;
+        }
+
+        /* ---- SIDEBAR ---- */
+        .s-sidebar {
+            width: 260px; flex-shrink: 0; height: 100vh;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+
+        .s-sidebar-inner {
+            flex: 1; overflow-y: auto; padding: 12px 10px 0;
+        }
+
+        .s-section-label {
+            font-size: 10.5px; font-weight: 700; letter-spacing: 0.9px;
+            color: var(--text-muted); text-transform: uppercase;
+            padding: 14px 10px 6px; margin-top: 4px;
+        }
+
+        .s-nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 10px; border-radius: var(--radius-md);
+            cursor: pointer; font-size: 14px; font-weight: 500;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+            margin-bottom: 2px;
+            position: relative; overflow: hidden;
+        }
+        .s-nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .s-nav-item.active {
+            background: var(--accent-subtle);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .s-nav-item.active .s-nav-icon {
+            background: rgba(0,200,212,0.18);
+        }
+
+        /* Icon badge */
+        .s-nav-icon {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: rgba(255,255,255,0.05);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            transition: background var(--transition), transform var(--transition);
+        }
+        .s-nav-icon .material-symbols-rounded {
+            font-size: 19px; color: var(--text-secondary);
+            font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+        }
+        .s-nav-item.active .s-nav-icon .material-symbols-rounded,
+        .s-nav-item:hover .s-nav-icon .material-symbols-rounded { color: var(--accent); }
+
+        /* Danger item */
+        .danger-item .s-nav-icon { background: rgba(255,71,87,0.07); }
+        .danger-item .s-nav-icon .material-symbols-rounded { color: #ff4757; }
+        .danger-item { color: #ff4757; }
+        .danger-item:hover { background: rgba(255,71,87,0.07); }
+
+        .s-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+
+        .s-version-badge-wrap {
+            padding: 16px 14px; position: relative;
+            border-top: 1px solid var(--border);
+        }
+        .s-version-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 700; color: var(--text-muted);
+            cursor: pointer; padding: 6px 10px; border-radius: 8px;
+            background: rgba(255,255,255,0.03);
+        }
+        .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+        .s-version-tooltip {
+            display: none; position: absolute; bottom: 48px; left: 14px;
+            background: var(--bg-elevated); border: 1px solid var(--border);
+            border-radius: 8px; padding: 6px 12px; font-size: 11px;
+            color: var(--text-secondary); white-space: nowrap;
+            box-shadow: var(--shadow-md);
+        }
+        .s-version-badge:hover + .s-version-tooltip { display: block; }
+        .s-version-badge-wrap:hover .s-version-tooltip { display: block; }
+
+        /* ---- MAIN ---- */
+        .s-main {
+            flex: 1; overflow-y: auto; padding: 28px 32px;
+            background: var(--bg-base);
+        }
+
+        .s-pane { display: none; }
+        .s-pane.active { display: block; animation: paneSlideIn 0.28s cubic-bezier(0.4,0,0.2,1) both; }
+
+        .s-pane-title {
+            font-size: 22px; font-weight: 800; color: var(--text-primary);
+            letter-spacing: -0.3px; margin-bottom: 4px;
+        }
+        .s-pane-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+
+        /* Cards */
+        .s-card {
+            background: var(--bg-surface); border: 1.5px solid var(--border);
+            border-radius: var(--radius-lg); margin-bottom: 16px;
+            overflow: hidden;
+            transition: border-color var(--transition);
+        }
+        .s-card:hover { border-color: rgba(0,200,212,0.12); }
+
+        .s-card-title {
+            font-size: 12px; font-weight: 700; letter-spacing: 0.7px;
+            text-transform: uppercase; color: var(--text-muted);
+            padding: 14px 20px 10px; border-bottom: 1px solid var(--border);
+        }
+
+        /* Row */
+        .s-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.03);
+            gap: 16px;
+        }
+        .s-row:last-child { border-bottom: none; }
+        .s-row-left { flex: 1; min-width: 0; }
+        .s-row-label { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+        .s-row-desc  { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+        /* Avatar block */
+        .s-avatar-block {
+            display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+        }
+        .s-avatar-circle {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: var(--bg-elevated); border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; flex-shrink: 0; overflow: hidden;
+            background-size: cover; background-position: center;
+            transition: border-color var(--transition);
+        }
+        .s-avatar-circle:hover { border-color: var(--accent); }
+        .s-avatar-username { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+        .s-avatar-email    { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+        /* Inputs */
+        .s-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+        .s-input {
+            width: 100%; padding: 11px 14px;
+            background: var(--bg-elevated); border: 1.5px solid var(--border);
+            border-radius: var(--radius-md); color: var(--text-primary);
+            font-size: 14px; outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .s-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .s-select {
+            padding: 8px 12px; background: var(--bg-elevated);
+            border: 1.5px solid var(--border); border-radius: var(--radius-md);
+            color: var(--text-primary); font-size: 13px; outline: none;
+            cursor: pointer; transition: border-color var(--transition);
+        }
+        .s-select:focus { border-color: var(--accent); }
+
+        /* Toggle */
+        .s-toggle { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+        .s-toggle input { opacity: 0; width: 0; height: 0; }
+        .s-toggle-slider {
+            position: absolute; inset: 0; background: var(--bg-hover);
+            border-radius: 24px; cursor: pointer;
+            transition: background 0.25s;
+        }
+        .s-toggle-slider::before {
+            content: ''; position: absolute;
+            height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background: #fff; border-radius: 50%;
+            transition: transform 0.25s;
+        }
+        .s-toggle input:checked + .s-toggle-slider { background: var(--accent); }
+        .s-toggle input:checked + .s-toggle-slider::before { transform: translateX(18px); }
+
+        /* Buttons */
+        .s-btn {
+            padding: 9px 18px; border-radius: var(--radius-full);
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            border: none; transition: all 0.18s; white-space: nowrap;
+        }
+        .s-btn-primary {
+            background: linear-gradient(135deg, var(--accent), #009baa);
+            color: #fff; box-shadow: 0 4px 16px rgba(0,200,212,0.22);
+        }
+        .s-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,200,212,0.35); }
+        .s-btn-secondary { background: var(--bg-hover); border: 1.5px solid var(--border); color: var(--text-primary); }
+        .s-btn-secondary:hover { border-color: var(--border-accent); color: var(--accent); }
+        .s-btn-danger { background: rgba(255,71,87,0.1); border: 1.5px solid rgba(255,71,87,0.25); color: #ff4757; }
+        .s-btn-danger:hover { background: #ff4757; color: #fff; }
+
+        /* Badges */
+        .s-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+        .s-badge-on  { background: rgba(45,199,109,0.12); color: var(--green); border: 1px solid rgba(45,199,109,0.3); }
+        .s-badge-off { background: rgba(255,71,87,0.08); color: #ff4757; border: 1px solid rgba(255,71,87,0.2); }
+
+        /* Theme grid */
+        .s-theme-grid { display: flex; gap: 10px; padding: 14px 20px 20px; flex-wrap: wrap; }
+        .s-theme-option {
+            padding: 10px 20px; border-radius: var(--radius-md);
+            border: 1.5px solid var(--border);
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            transition: all var(--transition);
+        }
+        .s-theme-option:hover { border-color: var(--accent); }
+        .s-theme-option.active { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent); }
+
+        /* 2FA QR zone */
+        .s-qr-zone { display: none; padding: 16px 20px 20px; }
+        .s-qr-zone img { width: 150px; height: 150px; border-radius: 10px; display: block; margin-bottom: 14px; }
+
+        /* Session cards */
+        .s-session-card {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; border-bottom: 1px solid var(--border);
+            transition: background var(--transition);
+        }
+        .s-session-card:last-child { border-bottom: none; }
+        .s-session-card:hover { background: var(--bg-hover); }
+        .s-session-icon { font-size: 24px; flex-shrink: 0; }
+        .s-session-info { flex: 1; }
+        .s-session-device { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .s-session-meta   { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .s-session-close {
+            padding: 5px 12px; border-radius: var(--radius-full);
+            border: 1px solid rgba(255,71,87,0.25); background: transparent;
+            color: #ff4757; font-size: 12px; cursor: pointer;
+            transition: all var(--transition);
+        }
+        .s-session-close:hover { background: #ff4757; color: #fff; }
+
+        /* Premium card */
+        .s-premium-card {
+            background: linear-gradient(135deg, rgba(0,200,212,0.08), rgba(168,85,247,0.06));
+            border: 1px solid rgba(0,200,212,0.2); border-radius: 16px; padding: 22px 20px; margin-bottom: 16px;
+        }
+        .s-premium-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+        .s-premium-desc  { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+
+        /* QR instructions */
+        .s-qr-instructions { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .s-qr-instructions li { color: var(--text-muted); font-size: 13px; display: flex; gap: 8px; align-items: flex-start; }
+        .s-qr-instructions li span { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+        /* File input */
+        input[type="file"] { display: none; }
+        .s-file-row { display: flex; align-items: center; gap: 12px; padding: 0 20px 20px; }
+        .s-file-name { font-size: 12px; color: var(--text-muted); }
+
+        /* Empty state */
+        .s-empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+        .s-empty-icon { font-size: 36px; margin-bottom: 10px; animation: floatUp 3s ease-in-out infinite; }
+        .s-empty-text { font-size: 14px; }
+
+        /* Mobile QR Scan section */
+        .mobile-qr-section {
+            display: none;
+            margin: 0 0 16px;
+        }
+        .mobile-qr-scan-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 13px 20px;
+            background: linear-gradient(135deg, rgba(0,200,212,0.12), rgba(0,200,212,0.06));
+            border: 1.5px solid rgba(0,200,212,0.3);
+            border-radius: var(--radius-md);
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mobile-qr-scan-btn:hover { background: rgba(0,200,212,0.18); }
+        .mobile-qr-scan-btn:active { transform: scale(0.97); }
+        .mobile-qr-scan-btn .material-symbols-rounded { font-size: 22px; }
+
+        /* Close btn */
+        .s-close-btn {
+            position: fixed; top: 20px; right: 28px;
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 16px; color: var(--text-secondary);
+            transition: all 0.18s; z-index: 200;
+        }
+        .s-close-btn:hover { background: rgba(255,71,87,0.15); color: #ff4757; border-color: rgba(255,71,87,0.3); }
+
+        /* ==========================================
+           QR SCANNER MODAL
+           ========================================== */
+        .qr-scan-modal {
+            position: fixed; inset: 0; background: #000;
+            z-index: 99999; display: none; flex-direction: column;
+        }
+        .qr-scan-modal.active { display: flex; }
+
+        .qr-scan-header {
+            position: absolute; top: 0; left: 0; right: 0;
+            display: flex; align-items: center; gap: 14px;
+            padding: max(48px, 24px) 18px 16px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+            z-index: 2; color: #fff;
+        }
+        .qr-scan-header h3 { font-size: 17px; font-weight: 700; }
+
+        .qr-scan-back {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: rgba(255,255,255,0.15); border: none;
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0; transition: background 0.2s;
+        }
+        .qr-scan-back:hover { background: rgba(255,255,255,0.25); }
+
+        .qr-scan-body {
+            flex: 1; position: relative; overflow: hidden; background: #000;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        #qrScanVideo {
+            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+        }
+
+        .qr-scan-frame {
+            position: relative;
+            width: min(65vw, 260px); height: min(65vw, 260px);
+            z-index: 1; border-radius: 16px;
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+        }
+
+        .qr-scan-corner {
+            position: absolute; width: 28px; height: 28px;
+            border-color: var(--accent); border-style: solid;
+        }
+        .qr-scan-corner.tl { top:-2px; left:-2px; border-width:4px 0 0 4px; border-radius:14px 0 0 0; }
+        .qr-scan-corner.tr { top:-2px; right:-2px; border-width:4px 4px 0 0; border-radius:0 14px 0 0; }
+        .qr-scan-corner.bl { bottom:-2px; left:-2px; border-width:0 0 4px 4px; border-radius:0 0 0 14px; }
+        .qr-scan-corner.br { bottom:-2px; right:-2px; border-width:0 4px 4px 0; border-radius:0 0 14px 0; }
+
+        .qr-scan-line {
+            position: absolute; left: 4px; right: 4px; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            border-radius: 1px; top: 12%;
+            animation: scanLine 1.8s ease-in-out infinite; z-index: 1;
+            box-shadow: 0 0 8px 2px rgba(0,200,212,0.5);
+        }
+
+        .qr-scan-status-bar {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 24px 20px max(28px, 16px);
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            z-index: 2; text-align: center;
+        }
+        .qr-scan-status {
+            display: inline-block;
+            background: rgba(255,255,255,0.12); color: #fff;
+            padding: 10px 22px; border-radius: 24px;
+            font-size: 14px; font-weight: 600;
+            backdrop-filter: blur(8px);
+            transition: background 0.3s, color 0.3s;
+        }
+        .qr-scan-status.success { background: rgba(0,200,212,0.85); }
+        .qr-scan-status.error   { background: rgba(255,71,87,0.85); }
+
+        #qrScanCanvas { display: none; }
+
+        @keyframes paneSlideIn {
+            from { opacity:0; transform:translateX(28px); }
+            to   { opacity:1; transform:translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="s-root" id="sRoot">
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="s-sidebar">
+        <div class="s-sidebar-inner">
+            <div class="s-section-label">Аккаунт</div>
+            <div class="s-nav-item active" onclick="switchPane(this,'pane-account')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">manage_accounts</span></div>
+                Мой аккаунт
+            </div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-sessions')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">devices</span></div>
+                Активные сессии
+            </div>
+
+            <div class="s-section-label">Безопасность</div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-privacy')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">lock</span></div>
+                Конфиденциальность
+            </div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-security')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">verified_user</span></div>
+                Безопасность
+            </div>
+
+            <div class="s-section-label">Персонализация</div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-appearance')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">palette</span></div>
+                Внешний вид
+            </div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-notifications')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">notifications</span></div>
+                Уведомления
+            </div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-chat')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">forum</span></div>
+                Параметры чата
+            </div>
+
+            <div class="s-section-label">Прочее</div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-dev')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">code</span></div>
+                Разработчикам
+            </div>
+            <div class="s-nav-item" onclick="switchPane(this,'pane-about')">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">info</span></div>
+                О приложении
+            </div>
+
+            <div class="s-divider" style="margin:12px 0;"></div>
+            <div class="s-nav-item danger-item" onclick="logoutSession()">
+                <div class="s-nav-icon"><span class="material-symbols-rounded">logout</span></div>
+                Выйти из аккаунта
+            </div>
+        </div>
+
+        <div class="s-version-badge-wrap">
+            <div class="s-version-badge">
+                <div class="badge-dot"></div>
+                HYPER v1.0
+            </div>
+            <div class="s-version-tooltip">Стабильный релиз · 1.0.0</div>
+        </div>
+    </aside>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="s-main">
+
+        <!-- 1. МОЙ АККАУНТ -->
+        <div class="s-pane active" id="pane-account">
+            <!-- Mobile back button -->
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+
+            <div class="s-pane-title">Мой аккаунт</div>
+            <div class="s-pane-sub">Управление профилем и данными</div>
+
+            <!-- Mobile QR scanner -->
+            <div class="mobile-qr-section">
+                <div class="s-card">
+                    <div class="s-card-title">Войти по QR-коду</div>
+                    <div style="padding:14px 20px 16px;">
+                        <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">
+                            Наведите камеру на QR-код, показанный на странице входа в HYPER, чтобы авторизовать другое устройство.
+                        </div>
+                        <button class="mobile-qr-scan-btn" onclick="openQrScanner()">
+                            <span class="material-symbols-rounded">qr_code_scanner</span>
+                            Сканировать QR-код
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="s-card">
+                <div class="s-card-title">Профиль</div>
+                <div class="s-avatar-block">
+                    <div class="s-avatar-circle" id="settingsAvatarPreview"></div>
+                    <div class="s-avatar-info">
+                        <div class="s-avatar-username" id="displayUsername">...</div>
+                        <div class="s-avatar-email"    id="displayEmail">...</div>
+                    </div>
+                </div>
+                <div style="padding:0 20px 6px;">
+                    <label class="s-label">Имя пользователя</label>
+                    <input class="s-input" id="settingUsername" type="text" placeholder="Ваш никнейм">
+                </div>
+                <div style="padding:12px 20px 20px;">
+                    <label class="s-label">Аватарка</label>
+                    <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;">
+                        <button class="s-btn s-btn-secondary" onclick="document.getElementById('avatarFileInput').click()">
+                            <span class="material-symbols-rounded" style="font-size:16px;vertical-align:middle;margin-right:4px;">upload_file</span>
+                            Выбрать файл
+                        </button>
+                        <span class="s-file-name" id="avatarFileName" style="color:var(--text-muted);font-size:12px;">Файл не выбран</span>
+                    </div>
+                    <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" onchange="previewAvatar(this)">
+                </div>
+                <div style="padding:0 20px 20px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="s-btn s-btn-primary" onclick="saveProfile()">Сохранить профиль</button>
+                </div>
+            </div>
+
+            <!-- HYPER Premium -->
+            <div class="s-card" id="premiumCard">
+                <div class="s-card-title">HYPER Premium</div>
+
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Подписка: <span id="premiumState">не активна</span></div>
+                        <div class="s-row-desc" id="premiumNotice">Скоро подключим платёжную систему — оплата подписки появится позже.</div>
+                    </div>
+                </div>
+
+                <div style="padding:0 20px 8px;">
+                    <div class="s-row-desc" style="margin-bottom:10px;">Что входит в Premium:</div>
+                    <ul id="premiumFeatures" style="margin:0 0 18px;padding-left:20px;font-size:13px;color:#c2c9d3;line-height:1.7;">
+                        <li>Статус-эмодзи рядом с именем</li>
+                        <li>Анимированный статус</li>
+                        <li>Анимированные эмодзи</li>
+                        <li>Значок Premium</li>
+                        <li>Файлы до 100 МБ</li>
+                        <li>Эксклюзивные темы</li>
+                        <li>Приоритетная поддержка</li>
+                        <li>Расширенные лимиты</li>
+                    </ul>
+                </div>
+
+                <div style="padding:0 20px 18px;">
+                    <div class="s-row-desc" style="margin-bottom:10px;">Выберите тариф:</div>
+                    <div id="premiumPlans" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));">
+                        <div class="plan" data-plan="1" style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;text-align:center;background:#171c27;">
+                            <div style="font-size:17px;font-weight:700;">100 ₽</div>
+                            <div class="s-row-desc" style="font-size:12px;">1 месяц</div>
+                        </div>
+                        <div class="plan" data-plan="2" style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;text-align:center;background:#171c27;">
+                            <div style="font-size:17px;font-weight:700;">200 ₽</div>
+                            <div class="s-row-desc" style="font-size:12px;">2 месяца</div>
+                        </div>
+                        <div class="plan" data-plan="3" style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;text-align:center;background:#171c27;">
+                            <div style="font-size:17px;font-weight:700;">300 ₽</div>
+                            <div class="s-row-desc" style="font-size:12px;">3 месяца</div>
+                        </div>
+                        <div class="plan" data-plan="6" style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;text-align:center;background:#171c27;">
+                            <div style="font-size:17px;font-weight:700;">600 ₽</div>
+                            <div class="s-row-desc" style="font-size:12px;">6 месяцев</div>
+                        </div>
+                        <div class="plan" data-plan="12" style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;text-align:center;background:#171c27;">
+                            <div style="font-size:17px;font-weight:700;">1200 ₽</div>
+                            <div class="s-row-desc" style="font-size:12px;">12 месяцев</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
+                        <button class="s-btn s-btn-secondary" id="btnPremium" disabled
+                                style="opacity:.55;cursor:not-allowed;">Купить</button>
+                        <span class="s-row-desc" id="premiumBuyNote">Пока купить нельзя — платёжная система скоро.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Верификация аккаунта -->
+            <div class="s-card" id="verificationCard">
+                <div class="s-card-title">Верификация аккаунта</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Галочка верификации</div>
+                        <div class="s-row-desc" id="verifDesc">Получите синюю (личная) или чёрную (компания) галочку</div>
+                        <div style="margin-top:8px;">
+                            <span class="s-badge s-badge-off" id="verifBadge">● Не верифицирован</span>
+                        </div>
+                    </div>
+                    <button class="s-btn s-btn-secondary" id="btnVerify" onclick="openSettingsVerifyModal()" style="margin-left:16px;">Получить галочку</button>
+                </div>
+            </div>
+
+            <!-- 2FA -->
+            <div class="s-card">
+                <div class="s-card-title">Двухфакторная аутентификация</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Google Authenticator (2FA)</div>
+                        <div class="s-row-desc">Дополнительная защита при входе через одноразовые коды</div>
+                        <div style="margin-top:8px;">
+                            <span class="s-badge s-badge-off" id="status2faBadge">● Отключено</span>
+                        </div>
+                    </div>
+                    <button class="s-btn s-btn-secondary" id="btn2fa" onclick="start2faSetup()" style="margin-left:16px;">Включить</button>
+                </div>
+                <div style="padding:4px 20px 4px;color:var(--accent);font-size:13px;display:none;" id="qrLoadText">Генерируем QR-код...</div>
+                <div class="s-qr-zone" id="qrZone">
+                    <img src="" id="qrCodeImg" alt="QR Code">
+                    <ul class="s-qr-instructions">
+                        <li><span>1.</span> Установите Google Authenticator на смартфон</li>
+                        <li><span>2.</span> Нажмите «+» → «Сканировать QR-код»</li>
+                        <li><span>3.</span> Введите 6-значный код ниже для подтверждения</li>
+                    </ul>
+                    <input class="s-input" id="token2faInput" placeholder="000000" maxlength="6"
+                        style="text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:12px;" autocomplete="one-time-code">
+                    <button class="s-btn s-btn-primary" onclick="confirm2faActivation()">Активировать защиту</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. АКТИВНЫЕ СЕССИИ -->
+        <div class="s-pane" id="pane-sessions">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Активные сессии</div>
+            <div class="s-pane-sub">Устройства, с которых выполнен вход в ваш аккаунт</div>
+            <div class="s-card">
+                <div class="s-card-title">Текущие сессии</div>
+                <div id="sessionsList">
+                    <div class="s-empty">
+                        <div class="s-empty-icon"><svg class="ico ico-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                        <div class="s-empty-text">Нет активных сессий</div>
+                    </div>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Завершить все сессии</div>
+                        <div class="s-row-desc">Выйти со всех устройств, кроме текущего</div>
+                    </div>
+                    <button class="s-btn s-btn-danger" onclick="closeAllSessions()">Завершить все</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. КОНФИДЕНЦИАЛЬНОСТЬ -->
+        <div class="s-pane" id="pane-privacy">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Конфиденциальность</div>
+            <div class="s-pane-sub">Контроль над тем, кто видит вашу информацию</div>
+
+            <div class="s-card" id="docsCard">
+                <div class="s-card-title">Документы</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Тарифы и условия подписки</div>
+                        <div class="s-row-desc"><a href="/pricing" target="_blank" rel="noopener" style="color:var(--accent);">Открыть тарифы</a></div>
+                    </div>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Пользовательское соглашение</div>
+                        <div class="s-row-desc"><a href="/terms" target="_blank" rel="noopener" style="color:var(--accent);">Открыть соглашение</a></div>
+                    </div>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Политика конфиденциальности</div>
+                        <div class="s-row-desc"><a href="/privacy" target="_blank" rel="noopener" style="color:var(--accent);">Открыть политику</a></div>
+                    </div>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Поддержка</div>
+                        <div class="s-row-desc">Чат «HYPER Support» в приложении или <a href="mailto:askerhanovdamir1@gmail.com" style="color:var(--accent);">почта</a></div>
+                    </div>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Видимость</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Показывать статус «онлайн»</div>
+                        <div class="s-row-desc">Другие пользователи видят, когда вы в сети</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privOnline" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Показывать время последнего визита</div>
+                        <div class="s-row-desc">Отображается в профиле</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privLastSeen"><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Показывать аватарку всем</div>
+                        <div class="s-row-desc">Если отключено — только друзьям</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privAvatar" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Сообщения</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Принимать сообщения только от друзей</div>
+                        <div class="s-row-desc">Незнакомцы не смогут написать вам</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privMsgFriends"><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Подтверждение прочтения</div>
+                        <div class="s-row-desc">Отправители видят, прочитали ли вы сообщение</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privReadReceipt" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Шифрование E2EE · <span style="color:var(--accent);font-weight:700;">βeta</span></div>
+                        <div class="s-row-desc">Сообщения шифруются на вашем устройстве перед отправкой. Сервер хранит только зашифрованный текст и не может его прочитать. Собеседник должен включить E2EE, чтобы чат был защищён.</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="privE2EE" onchange="toggleE2EE(this.checked)"><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Группы</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Кто может добавлять вас в группы</div>
+                    </div>
+                    <select class="s-select" id="privGroups">
+                        <option value="all">Все</option>
+                        <option value="friends">Друзья</option>
+                        <option value="nobody">Никто</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="s-btn s-btn-primary" onclick="savePrivacy()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- 4. БЕЗОПАСНОСТЬ -->
+        <div class="s-pane" id="pane-security">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Безопасность</div>
+            <div class="s-pane-sub">Защита вашего аккаунта HYPER</div>
+            <div class="s-card">
+                <div class="s-card-title">Вход и защита</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Уведомление о входе с нового IP</div>
+                        <div class="s-row-desc">Бот HYPER Auth пришлёт сообщение при входе с нового устройства</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="secLoginAlert" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Блокировка после неудачных попыток</div>
+                        <div class="s-row-desc">Временная блокировка после 5 неверных паролей</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="secBruteForce" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Изменить пароль</div>
+                <div style="padding:14px 20px;">
+                    <label class="s-label">Текущий пароль</label>
+                    <input class="s-input" type="password" id="currentPwd" placeholder="••••••••" style="margin-bottom:12px;" autocomplete="current-password">
+                    <label class="s-label">Новый пароль</label>
+                    <input class="s-input" type="password" id="newPwd" placeholder="••••••••" style="margin-bottom:12px;" autocomplete="new-password">
+                    <label class="s-label">Подтвердите новый пароль</label>
+                    <input class="s-input" type="password" id="confirmPwd" placeholder="••••••••" style="margin-bottom:16px;" autocomplete="new-password">
+                    <button class="s-btn s-btn-primary" onclick="changePassword()">Изменить пароль</button>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Опасная зона</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label" style="color:#ff4757;">Удалить аккаунт</div>
+                        <div class="s-row-desc">Это действие необратимо. Все данные будут удалены.</div>
+                    </div>
+                    <button class="s-btn s-btn-danger" onclick="confirmDeleteAccount()">Удалить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. ВНЕШНИЙ ВИД -->
+        <div class="s-pane" id="pane-appearance">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Внешний вид</div>
+            <div class="s-pane-sub">Настройте интерфейс под себя</div>
+            <div class="s-card">
+                <div class="s-card-title">Тема</div>
+                <div class="s-theme-grid">
+                    <div class="s-theme-option active" id="theme-dark" onclick="setTheme('dark')"><svg class="ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg> Тёмная</div>
+                    <div class="s-theme-option" id="theme-light" onclick="setTheme('light')"><svg class="ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> Светлая</div>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Интерфейс</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Анимации интерфейса</div>
+                        <div class="s-row-desc">Плавные переходы и эффекты</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="appAnimations" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Компактный режим</div>
+                        <div class="s-row-desc">Уменьшенные отступы и размер элементов</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="compactMode"><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Размер шрифта в чате</div>
+                    </div>
+                    <select class="s-select" id="fontSize">
+                        <option value="14">Маленький</option>
+                        <option value="16" selected>Средний</option>
+                        <option value="18">Крупный</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="s-btn s-btn-primary" onclick="saveAppearance()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- 6. УВЕДОМЛЕНИЯ -->
+        <div class="s-pane" id="pane-notifications">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Уведомления</div>
+            <div class="s-pane-sub">Управляйте оповещениями</div>
+            <div class="s-card">
+                <div class="s-card-title">Личные сообщения</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Уведомления о сообщениях</div>
+                        <div class="s-row-desc">Всплывающие уведомления при получении ЛС</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="notifDM" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left"><div class="s-row-label">Звук уведомлений</div></div>
+                    <label class="s-toggle"><input type="checkbox" id="notifSound" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Группы</div>
+                <div class="s-row">
+                    <div class="s-row-left"><div class="s-row-label">Уведомления в группах</div></div>
+                    <label class="s-toggle"><input type="checkbox" id="notifGroups" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Упоминания (@)</div>
+                        <div class="s-row-desc">Только при упоминании вашего имени</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="notifMentions" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Системные</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Уведомления безопасности</div>
+                        <div class="s-row-desc">Входы, смена пароля, новые устройства</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="notifSecurity" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="s-btn s-btn-primary" onclick="saveNotifs()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- 7. ПАРАМЕТРЫ ЧАТА -->
+        <div class="s-pane" id="pane-chat">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Параметры чата</div>
+            <div class="s-pane-sub">Настройки отправки и отображения сообщений</div>
+            <div class="s-card">
+                <div class="s-card-title">Отправка</div>
+                <div class="s-row">
+                    <div class="s-row-left"><div class="s-row-label">Режим отправки</div></div>
+                    <select class="s-select" id="sendModeSelect" onchange="setSendMode(this.value)">
+                        <option value="enter">Enter — отправить</option>
+                        <option value="button">Только кнопкой</option>
+                    </select>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Shift+Enter — новая строка</div>
+                        <div class="s-row-desc">Работает при режиме «Enter»</div>
+                    </div>
+                    <label class="s-toggle"><input type="checkbox" id="shiftEnter" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Отображение</div>
+                <div class="s-row">
+                    <div class="s-row-left"><div class="s-row-label">Предпросмотр ссылок</div></div>
+                    <label class="s-toggle"><input type="checkbox" id="linkPreview" checked><span class="s-toggle-slider"></span></label>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left"><div class="s-row-label">Показывать время сообщений</div></div>
+                    <label class="s-toggle"><input type="checkbox" id="showTime" checked><span class="s-toggle-slider"></span></label>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="s-btn s-btn-primary" onclick="saveChatParams()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- 9. РАЗРАБОТЧИКАМ -->
+        <div class="s-pane" id="pane-dev">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">Разработчикам</div>
+            <div class="s-pane-sub">Создавайте ботов и подключайтесь через API</div>
+
+            <div class="s-card">
+                <div class="s-card-title">API для ботов</div>
+                <div style="padding:14px 20px; font-size:13px; color:var(--text-secondary); line-height:1.6;">
+                    Боты — это аккаунты с токеном, которые могут отправлять личные сообщения пользователям через простой HTTP API.
+                    <div style="margin-top:10px; background:var(--bg-base); border-radius:10px; padding:12px; font-family:monospace; font-size:12px; color:var(--text-primary); overflow-x:auto;">
+                        # Отправить сообщение от имени бота<br>
+                        POST /api/bot/send<br>
+                        Authorization: Bearer &lt;токен&gt;<br>
+                        { "to": "никнейм", "message": "Привет!" }
+                    </div>
+                </div>
+            </div>
+
+            <div class="s-card">
+                <div class="s-card-title">Мои боты</div>
+                <div style="padding:14px 20px;">
+                    <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+                        <input type="text" id="newBotName" placeholder="Имя бота" maxlength="32"
+                            style="flex:1; min-width:160px; background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--radius-md); padding:9px 12px; color:var(--text-primary); font-size:13px; outline:none;">
+                        <button class="s-btn s-btn-primary" onclick="createBot()">Создать бота</button>
+                    </div>
+                    <div id="botsList">
+                        <div class="s-empty-text">Ботов пока нет</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. О ПРИЛОЖЕНИИ -->
+        <div class="s-pane" id="pane-about">
+            <div class="s-mobile-back-btn" onclick="closeMobilePane()">
+                <span class="material-symbols-rounded">arrow_back</span>
+                Настройки
+            </div>
+            <div class="s-pane-title">О приложении</div>
+            <div class="s-pane-sub">Информация о HYPER Messenger</div>
+            <div class="s-card">
+                <div class="s-card-title">Версия</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">HYPER v1.0</div>
+                        <div class="s-row-desc">Стабильный релиз · 1.0.0</div>
+                    </div>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Канал обновлений</div>
+                        <div class="s-row-desc">Стабильный — рекомендовано для всех</div>
+                    </div>
+                </div>
+            </div>
+            <div class="s-card">
+                <div class="s-card-title">Данные</div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Очистить кэш</div>
+                        <div class="s-row-desc">Локальные данные и черновики</div>
+                    </div>
+                    <button class="s-btn s-btn-secondary" onclick="clearCache()">Очистить</button>
+                </div>
+                <div class="s-row">
+                    <div class="s-row-left">
+                        <div class="s-row-label">Экспорт данных</div>
+                        <div class="s-row-desc">Скачать все ваши сообщения и данные</div>
+                    </div>
+                    <button class="s-btn s-btn-secondary" onclick="exportData()">Экспорт</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Модалка заявки на верификацию -->
+    <div class="modal-overlay" id="settingsVerifyModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,10,0.8); z-index:5000; justify-content:center; align-items:center;">
+        <div style="background:var(--bg-elevated); border:1px solid var(--border); border-radius:20px; padding:28px; width:100%; max-width:420px; box-shadow:var(--shadow-lg);">
+            <h3 style="margin:0 0 8px;">Получить галочку</h3>
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">Выберите тип аккаунта и опишите, почему вам нужна верификация. Заявка будет рассмотрена администрацией.</p>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+                <button class="s-btn s-btn-secondary" id="svtPerson" onclick="selectSettingsVerifyType('person')" style="flex:1; padding:10px;">👤 Человек</button>
+                <button class="s-btn s-btn-secondary" id="svtCompany" onclick="selectSettingsVerifyType('company')" style="flex:1; padding:10px;">🏢 Компания</button>
+            </div>
+            <textarea id="settingsVerifyReason" rows="3" maxlength="500" placeholder="Опишите, кто вы и зачем нужна галочка..." style="width:100%; background:var(--bg-surface); border:1.5px solid var(--border); border-radius:12px; padding:10px 12px; color:var(--text-primary); font-size:13px; outline:none; resize:vertical; box-sizing:border-box; margin-bottom:14px;"></textarea>
+            <div style="display:flex; gap:10px;">
+                <button class="s-btn s-btn-secondary" onclick="closeSettingsVerifyModal()" style="flex:1; padding:11px;">Отмена</button>
+                <button class="s-btn s-btn-primary" onclick="submitSettingsVerifyRequest()" style="flex:1; padding:11px;">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+<!-- Кнопка закрыть -->
+<div class="s-close-btn" onclick="window.location.href='/home'" title="Закрыть (Esc)"><svg class="ico ico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+
+<!-- QR Scanner Modal -->
+<div class="qr-scan-modal" id="qrScanModal">
+    <div class="qr-scan-header">
+        <button class="qr-scan-back" onclick="closeQrScanner()">
+            <span class="material-symbols-rounded">arrow_back</span>
+        </button>
+        <h3>Войти по QR-коду</h3>
+    </div>
+    <div class="qr-scan-body">
+        <video id="qrScanVideo" autoplay playsinline muted></video>
+        <canvas id="qrScanCanvas"></canvas>
+        <div class="qr-scan-frame">
+            <div class="qr-scan-corner tl"></div>
+            <div class="qr-scan-corner tr"></div>
+            <div class="qr-scan-corner bl"></div>
+            <div class="qr-scan-corner br"></div>
+            <div class="qr-scan-line"></div>
+        </div>
+        <div class="qr-scan-status-bar">
+            <span class="qr-scan-status" id="qrScanStatusText">Наведите на QR-код экрана входа</span>
+        </div>
+    </div>
+</div>
+
+<script>
+let is2faEnabledGlobal = false;
+let currentUserData = null;
+
+// ==========================================
+// MOBILE NAVIGATION
+// ==========================================
+const isMobile = () => window.innerWidth <= 768;
+
+function switchPane(el, paneId) {
+    document.querySelectorAll('.s-nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.s-pane').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    const pane = document.getElementById(paneId);
+    pane.classList.add('active');
+
+    // Ленивая загрузка данных при открытии панели
+    if (paneId === 'pane-dev') loadBots();
+
+    if (isMobile()) {
+        document.getElementById('sRoot').classList.add('pane-open');
+        // Scroll to top of pane
+        document.querySelector('.s-main').scrollTop = 0;
+    }
+}
+
+function closeMobilePane() {
+    document.getElementById('sRoot').classList.remove('pane-open');
+}
+
+// ==========================================
+// QR SCANNER (mobile camera)
+// ==========================================
+let qrScanStream = null;
+let qrScanAnimFrame = null;
+let qrScanDone = false;
+
+async function loadJsQR() {
+    if (window.jsQR) return; // already loaded
+    return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Не удалось загрузить jsQR'));
+        document.body.appendChild(s);
+    });
+}
+
+async function openQrScanner() {
+    const modal = document.getElementById('qrScanModal');
+    const video = document.getElementById('qrScanVideo');
+    const statusEl = document.getElementById('qrScanStatusText');
+
+    modal.classList.add('active');
+    qrScanDone = false;
+    statusEl.textContent = 'Загрузка сканера…';
+    statusEl.className = 'qr-scan-status';
+
+    // Load jsQR on demand (non-blocking at startup)
+    try {
+        await loadJsQR();
+    } catch (e) {
+        statusEl.textContent = 'Нет интернета для загрузки сканера';
+        statusEl.className = 'qr-scan-status error';
+        return;
+    }
+
+    statusEl.textContent = 'Запрос доступа к камере…';
+
+    try {
+        qrScanStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        video.srcObject = qrScanStream;
+        video.play();
+        video.onloadedmetadata = () => {
+            statusEl.textContent = 'Наведите на QR-код экрана входа';
+            scanQrFrame();
+        };
+    } catch (err) {
+        statusEl.textContent = 'Нет доступа к камере';
+        statusEl.className = 'qr-scan-status error';
+    }
+}
+
+function scanQrFrame() {
+    if (qrScanDone) return;
+    const video  = document.getElementById('qrScanVideo');
+    const canvas = document.getElementById('qrScanCanvas');
+    const ctx    = canvas.getContext('2d');
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width  = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'dontInvert'
+        });
+
+        if (code && code.data) {
+            qrScanDone = true;
+            handleQrResult(code.data);
+            return;
+        }
+    }
+
+    qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
+}
+
+async function handleQrResult(qrData) {
+    const statusEl = document.getElementById('qrScanStatusText');
+    statusEl.textContent = 'QR-код найден! Подтверждение…';
+    statusEl.className = 'qr-scan-status';
+
+    // Extract token — can be a URL with ?token= or just the token string
+    let token = qrData;
+    try {
+        const url = new URL(qrData);
+        token = url.searchParams.get('token') || qrData;
+    } catch (e) {
+        // Not a URL, use as-is
+    }
+
+    try {
+        const res = await fetch('/api/qr-login/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            statusEl.innerHTML = '<svg class="ico ico-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Устройство авторизовано!';
+            statusEl.className = 'qr-scan-status success';
+            setTimeout(() => closeQrScanner(), 2200);
+        } else {
+            statusEl.textContent = data.message || 'Ошибка подтверждения';
+            statusEl.className = 'qr-scan-status error';
+            setTimeout(() => {
+                qrScanDone = false;
+                statusEl.textContent = 'Наведите на QR-код экрана входа';
+                statusEl.className = 'qr-scan-status';
+                scanQrFrame();
+            }, 2500);
+        }
+    } catch (e) {
+        statusEl.textContent = 'Ошибка сети';
+        statusEl.className = 'qr-scan-status error';
+        setTimeout(() => {
+            qrScanDone = false;
+            statusEl.textContent = 'Наведите на QR-код экрана входа';
+            statusEl.className = 'qr-scan-status';
+            scanQrFrame();
+        }, 2500);
+    }
+}
+
+function closeQrScanner() {
+    const modal = document.getElementById('qrScanModal');
+    modal.classList.remove('active');
+    qrScanDone = true;
+    if (qrScanAnimFrame) { cancelAnimationFrame(qrScanAnimFrame); qrScanAnimFrame = null; }
+    if (qrScanStream) {
+        qrScanStream.getTracks().forEach(t => t.stop());
+        qrScanStream = null;
+    }
+    const video = document.getElementById('qrScanVideo');
+    video.srcObject = null;
+}
+
+// ==========================================
+// SETTINGS FUNCTIONS
+// ==========================================
+function setTheme(theme) {
+    const validThemes = ['dark', 'light'];
+    const t = validThemes.includes(theme) ? theme : 'dark';
+    localStorage.setItem('hyper_theme', t);
+    document.body.classList.remove('light-theme');
+    if (t === 'light') document.body.classList.add('light-theme');
+    document.querySelectorAll('.s-theme-option').forEach(o => o.classList.remove('active'));
+    const el = document.getElementById('theme-' + t);
+    if (el) el.classList.add('active');
+}
+
+function setSendMode(mode) { localStorage.setItem('hyper_send_mode', mode); }
+
+async function start2faSetup() {
+    if (is2faEnabledGlobal) {
+        if (!confirm('Отключить двухфакторную аутентификацию?')) return;
+        const password = prompt('Введите пароль для подтверждения отключения');
+        if (!password) return;
+        const res = await fetch('/api/2fa/verify-toggle', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ enable: false, password })
+        });
+        if (res.ok) location.reload();
+        else {
+            const data = await res.json().catch(() => ({}));
+            alert(data.message || 'Не удалось отключить 2FA');
+        }
+        return;
+    }
+    document.getElementById('btn2fa').style.display = 'none';
+    document.getElementById('qrLoadText').style.display = 'block';
+    setTimeout(async () => {
+        const res = await fetch('/api/2fa/setup', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('qrLoadText').style.display = 'none';
+            document.getElementById('qrCodeImg').src = data.qrCode;
+            document.getElementById('qrZone').style.display = 'block';
+        }
+    }, 1200);
+}
+
+async function confirm2faActivation() {
+    const token = document.getElementById('token2faInput').value.trim();
+    const res = await fetch('/api/2fa/verify-toggle', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ token, enable: true })
+    });
+    if (res.ok) { alert('Google Authenticator привязан!'); location.reload(); }
+    else { alert('Неверный код!'); }
+}
+
+function previewAvatar(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById('avatarFileName').textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const prev = document.getElementById('settingsAvatarPreview');
+        prev.style.backgroundImage = `url(${e.target.result})`;
+        prev.style.backgroundSize = 'cover';
+        prev.style.backgroundPosition = 'center';
+        prev.textContent = '';
+    };
+    reader.readAsDataURL(file);
+}
+
+async function saveProfile() {
+    const fileInput = document.getElementById('avatarFileInput');
+    const username  = document.getElementById('settingUsername').value;
+    const doSave = (avatarBase64) => {
+        fetch('/api/update-profile', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ username, customAvatar: avatarBase64 || '' })
+        }).then(r => { if (r.ok) showSaved('Профиль сохранён!'); });
+    };
+    if (fileInput.files.length > 0) {
+        const reader = new FileReader();
+        reader.onload = (ev) => doSave(ev.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+    } else {
+        doSave('');
+    }
+}
+
+async function loadSessions() {
+    const res = await fetch('/api/sessions');
+    if (!res.ok) return;
+    const sessions = await res.json();
+    const container = document.getElementById('sessionsList');
+    if (!sessions || sessions.length === 0) {
+        container.innerHTML = '<div class="s-empty"><div class="s-empty-icon"><svg class="ico ico-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="s-empty-text">Нет активных сессий</div></div>';
+        return;
+    }
+    container.innerHTML = sessions.map((s, i) => {
+        let icon = '<svg class="ico ico-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>';
+        if (s.platform === 'android') icon = '<svg class="ico ico-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+        else if (s.platform === 'ios') icon = '<svg class="ico ico-apple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>';
+        else if (s.platform === 'windows') icon = '<svg class="ico ico-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
+        const isFirst = i === 0;
+        const timeStr = s.timestamp ? new Date(s.timestamp).toLocaleString('ru-RU') : '';
+        return `
+        <div class="s-session-card" id="sc_${s.id}">
+            <div class="s-session-icon">${icon}</div>
+            <div class="s-session-info">
+                <div class="s-session-device">${escapeHtml(s.device || 'Неизвестное устройство')} ${isFirst ? '<span style="font-size:11px;color:#2dc76d;margin-left:4px;">● Текущая</span>' : ''}</div>
+                <div class="s-session-meta">${escapeHtml(s.ip || '')} ${timeStr ? '· ' + escapeHtml(timeStr) : ''}</div>
+            </div>
+            ${!isFirst ? `<button class="s-session-close" onclick="closeSession('${s.id}')">Завершить</button>` : ''}
+        </div>`;
+    }).join('');
+}
+
+async function closeSession(sessionId) {
+    const res = await fetch('/api/sessions/close', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ sessionId })
+    });
+    if (res.ok) {
+        const el = document.getElementById('sc_' + sessionId);
+        if (el) { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }
+    }
+}
+
+async function closeAllSessions() {
+    if (!confirm('Завершить все сессии кроме текущей?')) return;
+    const res = await fetch('/api/sessions');
+    const sessions = await res.json();
+    for (let i = 1; i < sessions.length; i++) {
+        await closeSession(sessions[i].id);
+    }
+    await loadSessions();
+}
+
+async function savePrivacy() {
+    const settings = {
+        showOnline: document.getElementById('privOnline').checked,
+        showLastSeen: document.getElementById('privLastSeen').checked,
+        showAvatar: document.getElementById('privAvatar').checked,
+        msgFriendsOnly: document.getElementById('privMsgFriends').checked,
+        readReceipt: document.getElementById('privReadReceipt').checked,
+        groupsAddedBy: document.getElementById('privGroups').value
+    };
+    localStorage.setItem('hyper_privacy', JSON.stringify(settings));
+    showSaved('Конфиденциальность сохранена');
+}
+
+async function saveNotifs() {
+    const settings = {
+        dm: document.getElementById('notifDM').checked,
+        sound: document.getElementById('notifSound').checked,
+        groups: document.getElementById('notifGroups').checked,
+        mentions: document.getElementById('notifMentions').checked,
+        security: document.getElementById('notifSecurity').checked
+    };
+    localStorage.setItem('hyper_notifs', JSON.stringify(settings));
+    showSaved('Уведомления сохранены');
+}
+
+async function saveAppearance() {
+    const settings = {
+        animations: document.getElementById('appAnimations').checked,
+        compact: document.getElementById('compactMode').checked,
+        fontSize: document.getElementById('fontSize').value
+    };
+    localStorage.setItem('hyper_premium_anims', settings.animations ? 'true' : 'false');
+    localStorage.setItem('hyper_compact', settings.compact ? 'true' : 'false');
+    if (settings.fontSize) {
+        localStorage.setItem('hyper_scale', settings.fontSize + 'px');
+        document.documentElement.style.fontSize = settings.fontSize + 'px';
+    }
+    localStorage.setItem('hyper_appearance', JSON.stringify(settings));
+    showSaved('Внешний вид сохранён');
+}
+
+async function saveChatParams() {
+    setSendMode(document.getElementById('sendModeSelect').value);
+    localStorage.setItem('hyper_link_preview', document.getElementById('linkPreview').checked);
+    showSaved('Параметры чата сохранены');
+}
+
+async function changePassword() {
+    const cur = document.getElementById('currentPwd').value;
+    const n   = document.getElementById('newPwd').value;
+    const c   = document.getElementById('confirmPwd').value;
+    if (!cur || !n) return alert('Заполните все поля!');
+    if (n !== c) return alert('Пароли не совпадают!');
+    if (n.length < 6) return alert('Пароль минимум 6 символов!');
+    try {
+        const res = await fetch('/api/change-password', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ currentPassword: cur, newPassword: n })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showSaved('Пароль изменён');
+            document.getElementById('currentPwd').value = '';
+            document.getElementById('newPwd').value = '';
+            document.getElementById('confirmPwd').value = '';
+        } else {
+            alert(data.message || 'Ошибка');
+        }
+    } catch (e) { alert('Ошибка сети'); }
+}
+
+async function confirmDeleteAccount() {
+    if (!confirm('Вы уверены? Это действие НЕОБРАТИМО. Аккаунт будет удалён навсегда.')) return;
+    // Шаг 1: запрос кода на почту
+    try {
+        const res = await fetch('/api/delete-account/request', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) {
+            alert(data.message || 'Не удалось запросить код');
+            return;
+        }
+        // Шаг 2: ввод кода и пароля
+        const code = prompt('На вашу почту отправлен код подтверждения удаления. Введите его:');
+        if (!code) return;
+        if (!confirm('Всё ваши сообщения, чаты и данные будут удалены безвозвратно. Продолжить?')) return;
+        const pass = prompt('Введите ваш пароль для подтверждения:');
+        const res2 = await fetch('/api/delete-account/confirm', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ code: code.trim(), password: pass || '' })
+        });
+        const data2 = await res2.json();
+        if (data2.success) {
+            alert('Аккаунт удалён. До свидания!');
+            window.location.href = '/';
+        } else {
+            alert(data2.message || 'Ошибка удаления');
+        }
+    } catch (e) { alert('Ошибка сети'); }
+}
+
+function clearCache() {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('hyper_'));
+    keys.forEach(k => localStorage.removeItem(k));
+    showSaved('Кэш очищен');
+}
+
+async function exportData() {
+    try {
+        const [meRes, friendsRes, msgsRes] = await Promise.all([
+            fetch('/api/me'), fetch('/api/friends/list'), fetch('/api/hyper-auth-messages')
+        ]);
+        const me = await meRes.json();
+        const friendsData = await friendsRes.json();
+        const authMsgs = await msgsRes.json();
+        const exportObj = {
+            exportedAt: new Date().toISOString(),
+            account: { username: me.username, email: me.email, avatarColor: me.avatarColor, isPremium: me.isPremium },
+            friends: (friendsData.friends || []).map(f => f.username),
+            hyperAuthLog: (authMsgs.messages || []).map(m => {
+                try { return JSON.parse(m.message); } catch { return m.message; }
+            }),
+            preferences: {
+                theme: localStorage.getItem('hyper_theme') || 'dark',
+                animations: localStorage.getItem('hyper_premium_anims') === 'true',
+                sendMode: localStorage.getItem('hyper_send_mode') || 'enter',
+                fontSize: localStorage.getItem('hyper_scale') || '16px'
+            }
+        };
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url; a.download = `hyper-export-${me.username}-${Date.now()}.json`;
+        a.click(); URL.revokeObjectURL(url);
+        showSaved('Данные экспортированы');
+    } catch (e) { alert('Ошибка экспорта: ' + e.message); }
+}
+
+async function logoutSession() {
+    if (!confirm('Выйти из профиля?')) return;
+    const res = await fetch('/api/logout', { method: 'POST' });
+    if (res.ok) window.location.href = '/login';
+}
+
+function showSaved(msg) {
+    const toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#0d1018;border:1px solid rgba(0,200,212,0.3);border-radius:12px;padding:12px 20px;font-size:13.5px;font-weight:600;color:#00c8d4;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:slideInUp 0.22s ease;display:flex;align-items:center;gap:8px;';
+    toast.innerHTML = '<span class="material-symbols-rounded" style="font-size:18px;">check_circle</span>' + msg;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+async function loadBots() {
+    try {
+        const res = await fetch('/api/bots/list');
+        const data = await res.json();
+        const container = document.getElementById('botsList');
+        const bots = data.bots || [];
+        if (bots.length === 0) {
+            container.innerHTML = '<div class="s-empty-text">Ботов пока нет. Создайте первого!</div>';
+            return;
+        }
+        container.innerHTML = bots.map(b => `
+            <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); margin-bottom:8px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:150px;">
+                    <div style="font-weight:700; color:var(--text-primary); font-size:14px;">${escapeHtml(b.name)}</div>
+                    <div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:all;">${escapeHtml(b.token)}</div>
+                </div>
+                <button class="s-btn s-btn-danger" onclick="deleteBot(${b.id}, this)" style="padding:6px 12px; font-size:12px;">Удалить</button>
+            </div>
+        `).join('');
+    } catch (e) {}
+}
+
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function createBot() {
+    const name = document.getElementById('newBotName').value.trim();
+    if (!name) return alert('Введите имя бота');
+    try {
+        const res = await fetch('/api/bots/create', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('newBotName').value = '';
+            alert('Бот создан! Токен:\n\n' + data.token + '\n\nСохраните его — он показывается только один раз.');
+            loadBots();
+        } else {
+            alert(data.error || 'Ошибка');
+        }
+    } catch (e) { alert('Ошибка сети'); }
+}
+
+async function deleteBot(botId, btn) {
+    if (!confirm('Удалить бота? Токен перестанет работать.')) return;
+    try {
+        const res = await fetch('/api/bots/delete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ botId })
+        });
+        if (res.ok) { btn.closest('div').remove(); loadBots(); }
+    } catch (e) {}
+}
+
+// ---- Верификация в настройках ----
+    let settingsVerifyType = 'person';
+    function selectSettingsVerifyType(t) {
+        settingsVerifyType = t;
+        document.getElementById('svtPerson').style.borderColor = t === 'person' ? 'var(--accent)' : 'var(--border)';
+        document.getElementById('svtCompany').style.borderColor = t === 'company' ? 'var(--accent)' : 'var(--border)';
+    }
+    function openSettingsVerifyModal() {
+        const user = currentUserData || {};
+        // Если уже верифицирован или в процессе — сообщаем
+        if (user.verified && ['blue','black','grey'].includes(user.verified)) {
+            alert('Вы уже верифицированы!');
+            return;
+        }
+        if (user.verified && ['pending','blue_pending','black_pending','grey_pending'].includes(user.verified)) {
+            alert('Ваша заявка уже на рассмотрении. Ожидайте решения администрации.');
+            return;
+        }
+        settingsVerifyType = 'person';
+        document.getElementById('svtPerson').style.borderColor = 'var(--accent)';
+        document.getElementById('svtCompany').style.borderColor = 'var(--border)';
+        document.getElementById('settingsVerifyReason').value = '';
+        document.getElementById('settingsVerifyModal').style.display = 'flex';
+    }
+    function closeSettingsVerifyModal() {
+        document.getElementById('settingsVerifyModal').style.display = 'none';
+    }
+    async function submitSettingsVerifyRequest() {
+        const reason = document.getElementById('settingsVerifyReason').value.trim();
+        if (reason.length < 10) return alert('Опишите подробнее (минимум 10 символов)');
+        try {
+            const res = await fetch('/api/verify/request', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetType: settingsVerifyType, reason })
+            });
+            const data = await res.json();
+            if (data.success) {
+                closeSettingsVerifyModal();
+                alert('Заявка отправлена на модерацию!');
+                updateVerificationUI();
+            } else {
+                alert(data.error || 'Ошибка');
+            }
+        } catch (e) { alert('Ошибка сети'); }
+    }
+    function updateVerificationUI() {
+        const user = currentUserData || {};
+        const badge = document.getElementById('verifBadge');
+        const desc = document.getElementById('verifDesc');
+        const btn = document.getElementById('btnVerify');
+        const v = user.verified || '';
+        if (!v) {
+            badge.textContent = '● Не верифицирован';
+            badge.className = 's-badge s-badge-off';
+            btn.style.display = '';
+        } else if (['pending','blue_pending','black_pending','grey_pending'].includes(v)) {
+            badge.textContent = '⏳ На рассмотрении';
+            badge.className = 's-badge s-badge-off';
+            btn.style.display = 'none';
+            desc.textContent = 'Заявка на получение галочки отправлена. Ожидайте решения.';
+        } else if (v === 'blue') {
+            badge.innerHTML = '● <img src="/assets/badge-blue.png" style="display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:middle;"> Верифицирован (синяя)';
+            badge.className = 's-badge s-badge-on';
+            btn.style.display = 'none';
+        } else if (v === 'black') {
+            badge.innerHTML = '● <img src="/assets/badge-black.png" style="display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:middle;"> Верифицирован (чёрная)';
+            badge.className = 's-badge s-badge-on';
+            btn.style.display = 'none';
+        }
+    }
+
+async function loadPage() {
+    const res = await fetch('/api/me');
+    if (!res.ok) return;
+    const user = await res.json();
+    currentUserData = user;
+
+    document.getElementById('settingUsername').value = user.username || '';
+    document.getElementById('displayUsername').textContent = user.username || '...';
+    document.getElementById('displayEmail').textContent = user.email || '';
+
+    // Avatar
+    const prev = document.getElementById('settingsAvatarPreview');
+    if (user.customAvatar) {
+        prev.style.backgroundImage = `url(${user.customAvatar})`;
+        prev.style.backgroundSize = 'cover';
+        prev.style.backgroundPosition = 'center';
+    } else {
+        prev.textContent = (user.username || '?').charAt(0).toUpperCase();
+        prev.style.background = user.avatarColor || 'var(--bg-elevated)';
+        prev.style.display = 'flex'; prev.style.alignItems = 'center';
+        prev.style.justifyContent = 'center'; prev.style.fontSize = '24px';
+        prev.style.fontWeight = '800'; prev.style.color = '#fff';
+    }
+
+    is2faEnabledGlobal = !!user.twoFactorEnabled;
+    const badge = document.getElementById('status2faBadge');
+    const btn   = document.getElementById('btn2fa');
+    if (is2faEnabledGlobal) {
+        badge.textContent = '● Включено';
+        badge.className = 's-badge s-badge-on';
+        btn.textContent = 'Отключить';
+        btn.style.display = '';
+    }
+
+    const theme = localStorage.getItem('hyper_theme') || 'dark';
+    setTheme(theme);
+    document.getElementById('sendModeSelect').value = localStorage.getItem('hyper_send_mode') || 'enter';
+
+    const animsEnabled = localStorage.getItem('hyper_premium_anims') === 'true';
+    document.getElementById('appAnimations').checked = animsEnabled;
+
+    const compactEnabled = localStorage.getItem('hyper_compact') === 'true';
+    document.getElementById('compactMode').checked = compactEnabled;
+
+    const savedScale = localStorage.getItem('hyper_scale');
+    if (savedScale) {
+        const sz = parseInt(savedScale);
+        const fontSel = document.getElementById('fontSize');
+        if (fontSel && sz) fontSel.value = sz;
+    }
+
+    await loadSessions();
+    updateVerificationUI();
+    // E2EE: восстановить состояние тумблера
+    const e2eeEl = document.getElementById('privE2EE');
+    if (e2eeEl) e2eeEl.checked = localStorage.getItem('hyper_e2ee') === '1';
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        if (document.getElementById('qrScanModal').classList.contains('active')) {
+            closeQrScanner();
+        } else if (isMobile() && document.getElementById('sRoot').classList.contains('pane-open')) {
+            closeMobilePane();
+        } else {
+            window.location.href = '/home';
+        }
+    }
+});
+
+window.onload = loadPage;
+
+// ---- E2EE ----
+async function toggleE2EE(checked) {
+    localStorage.setItem('hyper_e2ee', checked ? '1' : '0');
+    if (checked && currentUserData && typeof E2EE !== 'undefined') {
+        try {
+            await E2EE.ensureKeyRegistered(currentUserData.username);
+            showSaved('E2EE включён, ключи сгенерированы 🔒');
+        } catch (e) {
+            alert('Не удалось сгенерировать ключи: ' + e.message);
+            localStorage.setItem('hyper_e2ee', '0');
+            const el = document.getElementById('privE2EE');
+            if (el) el.checked = false;
+        }
+    } else {
+        showSaved(checked ? 'E2EE включён' : 'E2EE выключен');
+    }
+}
+</script>
+
+<script src="/js/e2ee.js"></script>
+<script src="/js/consent.js"></script>
+<script>
+(function () {
+    function loadPremium() {
+        fetch('/api/premium/status', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d) return;
+                var st = document.getElementById('premiumState');
+                if (st) st.textContent = d.isPremium ? 'активна' : 'не активна';
+                var n = document.getElementById('premiumNotice');
+                if (n && d.notice) n.textContent = d.notice;
+            })
+            .catch(function () {});
+    }
+    function initPlans() {
+        var box = document.getElementById('premiumPlans');
+        if (!box) return;
+        box.addEventListener('click', function (e) {
+            var card = e.target.closest ? e.target.closest('.plan') : null;
+            if (!card) return;
+            Array.prototype.forEach.call(box.querySelectorAll('.plan'), function (p) {
+                p.style.borderColor = 'rgba(255,255,255,.08)';
+                p.style.background = '#171c27';
+            });
+            card.style.borderColor = 'rgba(255,204,0,.55)';
+            card.style.background = 'rgba(255,204,0,.08)';
+        });
+    }
+    function boot() { loadPremium(); initPlans(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+})();
+</script>
+</body>
+</html>
